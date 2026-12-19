@@ -55,6 +55,8 @@ test('collector contains no playback, service-control, write or surface-modifica
   assert.equal(queries.length, 1); // one loop, with the seven explicit read-only queries in its list
   assert.match(script, /'get scene' 'get screen 0x0' 'get surfaces' 'get layers'/);
   assert.match(script, /'get surface 256'[\s\S]*'get surface 1280' 'get surface 1282'/);
+  assert.match(script, /\/opt\/mm\/lib\/cinemo\/cinemo_classes\.xml/);
+  assert.match(script, /CONFIG_VIDEO_DEFAULTS_NOT_LIVE_OPTIONS/);
   const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.build.files.includes('tools/evo/inventory.sh'));
   assert.ok(pkg.build.files.includes('tools/evo/video-inventory.sh'));

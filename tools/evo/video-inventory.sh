@@ -435,17 +435,25 @@ for prefix in '' $ROOTS; do
         glob_info "$prefix/opt/mm/lib/$name"
         glob_info "$prefix/opt/mm/lib/cinemo/$name"
     done
-    for path in /opt/mm/etc/cinemo/cinemo_classes.xml /opt/mm/etc/cinemo/io-nme.conf \
-        /opt/mm/etc/cinemo/io-media-cinemo.conf /opt/mm/etc/io-nme.conf /opt/mm/etc/io-media-cinemo.conf
+    for path in /opt/mm/etc/cinemo/cinemo_classes.xml /opt/mm/lib/cinemo/cinemo_classes.xml \
+        /opt/mm/etc/cinemo/io-nme.conf /opt/mm/etc/cinemo/io-media-cinemo.conf /opt/mm/etc/cinemo_options.xml \
+        /opt/mm/etc/io-nme.conf /opt/mm/etc/io-media-cinemo.conf
     do
         if test -f "$prefix$path"; then small_text "$prefix$path"; else echo "MISSING $prefix$path"; fi
     done
     if test -n "$GREP"; then
-        for path in "$prefix"/opt/mm/etc/cinemo/*.xml "$prefix"/opt/mm/etc/*.xml; do
+        for path in "$prefix"/opt/mm/etc/cinemo/*.xml "$prefix"/opt/mm/etc/*.xml "$prefix"/opt/mm/lib/cinemo/*.xml; do
             if test -f "$path"; then
                 echo "--- CINEMO REGISTRATIONS $path"
                 "$GREP" -E 'NmeDeviceScreen|NmeCreateDeviceScreen|NmeCodecDCE|NmeCreateCodecDCE' "$path" 2>&1 ||
                     echo "REGISTRATION_NOT_FOUND $path"
+                case "$path" in
+                    */cinemo_options.xml)
+                        echo "--- CONFIG_VIDEO_DEFAULTS_NOT_LIVE_OPTIONS $path"
+                        "$GREP" -E '<HardwareDecode>|<HardwareDeinterlace>|<HardwareMix>|<DeviceID>|<FrameDropThreshold>|<ExtraSurfaces>|<HmiWindowID>|<VideoWindowID>|<SubpictureWindowID>' "$path" 2>&1 ||
+                            echo "VIDEO_DEFAULTS_NOT_FOUND $path"
+                        ;;
+                esac
             fi
         done
     else
