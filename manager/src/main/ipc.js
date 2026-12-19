@@ -11,6 +11,7 @@ const { exclusive, removal } = require('#nbt/operations');
 const { restartHeadUnit } = require('#nbt/restart');
 const { releaseStore } = require('./releases');
 const { RELEASES_PAGE } = require('./updater');
+const { TARGETS, headUnitTarget, supports } = require('#nbt/targets');
 
 function registerHandlers({ root, payload, userData, apps = discoverApps(root), connectHeadUnit = connect,
   findHeadUnit = discover, adapters = listAdapters, restart = restartHeadUnit, lock = exclusive, manage = removal,
@@ -19,6 +20,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   const consent = consentStore(userData);
   let transport;
   let transportFrom;
+  let sessionTarget;
   let busy = false;
   let handingOver = false;
   let search;
@@ -48,9 +50,10 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     consent: await consent.read(),
     version: require(join(root, 'package.json')).version,
     host: DEFAULT_HOST,
+    targets: TARGETS,
     apps: [...apps.values()].map(({ id, name, description, image, engine, controlUnit, settingsFields, fileCount,
-      payloadFolder, releases, authors, project, updated }) => ({
-      releases, id, name, description, image, engine, controlUnit, settingsFields, payloadFolder,
+      payloadFolder, releases, authors, project, updated, targets }) => ({
+      releases, id, name, description, image, engine, controlUnit, settingsFields, payloadFolder, targets,
       authors, project, updated,
       fileCount: typeof fileCount === 'function' ? fileCount(join(payload, payloadFolder ?? id)) : fileCount,
     })),
@@ -158,6 +161,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:disconnect', async (_args, { log }) => {
     const session = transport;
     transport = null;
+    sessionTarget = null;
     session?.close();
     if (session) log('Disconnected from the head unit.');
   }, true);
@@ -165,6 +169,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:restart', async (_args, { log }) => {
     const session = transport;
     if (!session) throw new InstallError('Connect to the head unit first.');
+    if (sessionTarget !== 'nbt') throw new InstallError('Restart is not available for this head unit target.');
     await lock(session, async () => {
       const forgiven = [];
       const attempt = async (app, run) => {
@@ -175,6 +180,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
         }
       };
       for (const app of apps.values()) {
+        if (!supports(app, sessionTarget)) continue;
         const undo = await attempt(app, () => app.remote(session).forgiveStart?.());
         if (undo) forgiven.push([app, undo]);
       }
@@ -188,6 +194,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     }, log);
     // the head unit goes down now; close the session so its loss is not reported as an error
     if (transport === session) transport = null;
+    sessionTarget = null;
     session.close();
   }, true);
 
@@ -196,7 +203,10 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     await consent.accept();
   });
 
-  handle('installer:connect', async ({ host, port, user, password, localAddress }, { log, send }) => {
+  handle('installer:connect', async ({ host, port, user, password, localAddress, target = 'nbt' }, { log, send }) => {
+    const selectedTarget = headUnitTarget(target);
+    const compatible = new Map([...apps].filter(([, app]) => supports(app, selectedTarget.id)));
+    if (!compatible.size) throw new InstallError('This build has no apps for ' + selectedTarget.short + '.');
     if (typeof host !== 'string' || !host.trim() || !Number.isInteger(port) || port < 1 || port > 65535 ||
         typeof user !== 'string' || !user.trim() || typeof password !== 'string') {
       throw new InstallError('Fill in the address, the port (1 to 65535) and the user.');
@@ -207,16 +217,19 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     if (from === undefined && isLinkLocal(host.trim()) && linked.length === 1) from = linked[0].address;
     transport?.close();
     transport = null;
+    sessionTarget = null;
     const session = await connectHeadUnit({ host: host.trim(), port, user: user.trim(), password, localAddress: from }, log, () => {
       if (session !== transport) return;
       transport = null;
+      sessionTarget = null;
       send('installer:disconnected');
     });
     transport = session;
     transportFrom = from;
+    sessionTarget = selectedTarget.id;
     const states = [];
     const packages = new Map();
-    for (const [id, app] of apps) {
+    for (const [id, app] of compatible) {
       const key = app.payloadFolder ?? id;
       if (packages.has(key)) {
         states.push([id, packages.get(key)]);
@@ -241,6 +254,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:operate', async ({ id, operation, settings, version, slot }, { log, send, event }) => {
     const app = apps.get(id);
     if (!app || !transport) throw new InstallError('Connect to the head unit first.');
+    if (!supports(app, sessionTarget)) throw new InstallError('This app is not available for the connected head unit.');
     const nbt = app.remote(transport);
     const manager = manage(app, nbt, log);
     if (['install', 'uninstall', 'select-slot', 'remove-slot'].includes(operation)) {

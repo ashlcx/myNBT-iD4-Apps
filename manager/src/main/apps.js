@@ -2,6 +2,7 @@
 const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { TARGETS } = require('#nbt/targets');
 const { appDates } = require('./app-dates');
 
 const FIELDS = ['name', 'description', 'image', 'license'];
@@ -38,7 +39,12 @@ function readApp(root, id) {
   const project = typeof entry.project === 'string' && /^https:\/\/github\.com\/[A-Za-z0-9/._-]+$/.test(entry.project) ?
     entry.project : undefined;
   const releases = entry.releases && releaseSource(id, entry.releases);
-  return { ...installer, id, releases, name, description, license, engine, controlUnit, order, authors, project,
+  const targets = entry.targets ?? ['nbt'];
+  if (!Array.isArray(targets) || !targets.length || new Set(targets).size !== targets.length ||
+      targets.some(target => !TARGETS.some(known => known.id === target))) {
+    throw new Error(id + '/app.json: bad targets');
+  }
+  return { ...installer, id, releases, targets, name, description, license, engine, controlUnit, order, authors, project,
     image: pathToFileURL(join(root, image)).href };
 }
 

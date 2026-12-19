@@ -21,6 +21,11 @@
       <h2 id="head-unit-title">Head unit</h2>
       <form id="connection">
         <label>
+          <span class="label">Head unit type</span>
+          <select id="target" name="target"></select>
+        </label>
+        <p class="target-note" id="target-note" hidden></p>
+        <label>
           <span class="label">Network adapter <span class="hint" tabindex="0" aria-label="About the network adapter" data-tip="The PC's network port the ENET cable is plugged into. Automatic uses the one with a 169.254 address. Pick one yourself if the PC has several."></span></span>
           <select id="adapter" name="localAddress"><option value="">Automatic</option></select>
         </label>
@@ -79,7 +84,7 @@
     </section>
     <section id="intro" aria-labelledby="intro-title">
       <h1 id="intro-title"><img class="logo" src="logo.png" alt="">myNBT Apps Manager <span class="version" id="version"></span></h1>
-      <p class="lead">App store for the BMW NBT (iDrive 4) head unit. Pick an app and install it.</p>
+      <p class="lead">Apps for BMW iDrive 4 head units. Pick an app and install it.</p>
       <ol class="how">
         <li><strong>Connect</strong><span>Plug in the ENET cable, switch the ignition on and connect to the head unit.</span></li>
         <li><strong>Pick an app</strong><span>Browse the apps below.</span></li>
@@ -88,6 +93,7 @@
       <section class="app-list" aria-labelledby="apps-title">
         <h2 id="apps-title">Apps</h2>
         <div class="cards" id="apps"></div>
+        <p class="lead" id="no-apps" role="status" hidden></p>
       </section>
       <div id="engine-lists"></div>
     </section>

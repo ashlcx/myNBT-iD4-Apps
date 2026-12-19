@@ -78,7 +78,9 @@ new one makes trouble. Details: [apps/android-auto-and-carplay](../apps/android-
 <img src="../docs/images/apps-manager.png" width="760" alt="myNBT Apps Manager start screen with the connection form and the apps">
 
 A small Windows or Linux app that installs, updates and removes the apps on the head unit over the ENET cable. The Windows
-version runs without installing; Linux uses an AppImage.
+version runs without installing; Linux uses an AppImage. **Head unit type** selects the app catalog and is fixed for the
+whole SSH session. It defaults to **NBT (iDrive 4, x86)**. This build has no installable NBT Evo apps: choosing **NBT Evo
+(iDrive 4, ARMv7)** explains that and keeps Connect disabled rather than using the Classic x86 installers.
 
 - **Finds the head unit:** the magnifier in the address field searches the ENET network (169.254.x.x) on SSH ports
   22 and 31. With several network ports on the PC, pick the one the cable is in, or leave it on **Automatic**.

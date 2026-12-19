@@ -20,6 +20,7 @@ const updates = new Set();
 // unit's values, then the defaults
 const editedSettings = new Map();
 let apps = [];
+let targets = [];
 let selected;
 let connected = false;
 let consent = false;
@@ -30,6 +31,15 @@ let searchStopped = false;
 
 function appState() {
   return states.get(selected);
+}
+
+function selectedTarget() {
+  return targets.find(target => target.id === byId('target').value) ?? targets[0];
+}
+
+function availableApps() {
+  const id = selectedTarget()?.id;
+  return apps.filter(app => (app.targets ?? ['nbt']).includes(id));
 }
 
 function updateState(descriptor, state) {
@@ -58,9 +68,13 @@ function render() {
   window.managerUpdate.show(busy);
   const descriptor = apps.find(({ id }) => id === selected);
   const state = appState();
+  const target = selectedTarget();
+  const available = availableApps();
   const installed = connected && state?.installed === true;
   for (const card of document.querySelectorAll('.app-card')) {
-    const status = summary(states.get(card.dataset.id), apps.find(({ id }) => id === card.dataset.id));
+    const app = apps.find(({ id }) => id === card.dataset.id);
+    card.hidden = !available.includes(app);
+    const status = summary(states.get(card.dataset.id), app);
     const label = card.querySelector('.app-status');
     // every tile would say Not connected, so the status appears only with a head unit
     label.textContent = connected ? status : '';
@@ -68,13 +82,23 @@ function render() {
       ['Restart required', 'Repair required', 'Turned off', 'Incomplete', 'Not started'].includes(status) ? 'bad' : '';
     card.disabled = busy;
   }
-  byId('connect').disabled = busy;
+  for (const section of document.querySelectorAll('.engine-list')) {
+    section.hidden = !section.querySelector('.app-card:not([hidden])');
+  }
+  const noApps = available.length === 0;
+  byId('no-apps').hidden = !noApps;
+  byId('no-apps').textContent = 'There are no apps for ' + target.short + ' in this build.';
+  byId('target-note').hidden = !noApps;
+  byId('target-note').textContent = target.id === 'nbt-evo-id4'
+    ? 'Evo apps are not included yet. The unit’s HMI interface still needs validation.'
+    : 'No apps are available for this head unit type.';
+  byId('connect').disabled = busy || (!connected && noApps);
   // the session's head unit stays fixed until Disconnect, so the form cannot point at another one
-  byId('search').disabled = (busy && !searching) || connected;
+  byId('search').disabled = (busy && !searching) || connected || noApps;
   byId('search').setAttribute('aria-busy', String(searching));
   byId('search').dataset.tip = searching ? 'Stop the search' : 'Search the ENET network (169.254.x.x) for the head unit';
   byId('connect').textContent = connected ? 'Disconnect' : 'Connect';
-  byId('restart').hidden = !connected;
+  byId('restart').hidden = !connected || target.id !== 'nbt';
   for (const input of byId('settings-fields').querySelectorAll('input')) input.disabled = busy;
   if (descriptor?.settingsFields && !editedSettings.has(descriptor.id)) fillSettings(descriptor, savedSettings(descriptor));
   byId('settings-reset').disabled = busy;
@@ -423,7 +447,7 @@ form.addEventListener('submit', async event => {
     editedSettings.clear();
     for (const [id, state] of Object.entries(result)) states.set(id, state);
     connected = true;
-    connectionState('connected', 'Connected');
+    connectionState('connected', 'Connected · ' + selectedTarget().short);
     if (appState()?.error) message(appState().error, 'error');
   } catch (error) {
     states.clear();
@@ -529,6 +553,17 @@ async function loadAdapters() {
     adapter.name + ' · ' + adapter.address + (adapter.linkLocal ? '' : ' (no ENET address)'), adapter.address)));
   choice.value = adapters.some(adapter => adapter.address === current) ? current : '';
 }
+
+byId('target').addEventListener('change', () => {
+  selected = undefined;
+  states.clear();
+  updates.clear();
+  editedSettings.clear();
+  connectionState('offline', 'Not connected');
+  message();
+  notice();
+  render();
+});
 
 byId('adapter').addEventListener('pointerdown', loadAdapters);
 byId('adapter').addEventListener('focus', loadAdapters);
@@ -751,6 +786,9 @@ api.initialize().then(async settings => {
   document.title = 'myNBT Apps Manager ' + settings.version;
   byId('version').textContent = 'v' + settings.version;
   byId('host').value = settings.host;
+  targets = settings.targets;
+  byId('target').replaceChildren(...targets.map(target => new Option(target.label, target.id)));
+  byId('target').value = 'nbt';
   loadAdapters();
   apps = settings.apps;
   for (const app of apps) {
