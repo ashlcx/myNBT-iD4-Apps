@@ -12,21 +12,22 @@ mkdir -p local
 ssh root@EVO_IP 'sh -s' < tools/evo/inventory.sh > local/evo-inventory.txt
 ```
 
-For a single-command run with the unit's public root password, use the wrapper (Bash, OpenSSH and `setsid` required):
+For a single-command run with the unit's public root password, use the wrapper (Bash, OpenSSH, `setsid` and `cksum` required):
 
 ```sh
 ./tools/evo/collect.sh root@EVO_IP
 ```
 
 It defaults to the `root@nbt-evo` SSH alias when no host is given, uses OpenSSH askpass instead of `sshpass`, and leaves host-key
-checking enabled. Output goes to `local/evo-inventory.txt`.
+checking enabled. The inventory goes to `local/evo-inventory.txt`. When it finds a complete framework pair, the wrapper immediately
+streams both libraries to `local/evo-hmi-libs/` with SSH `cat` and verifies their checksums; no SCP or SFTP server is needed.
 
 Provide `local/evo-inventory.txt` together with the `NBTevo_...` version shown on the navigation system's software-version
 screen. Check any diagnostic output for private information before sharing it.
 
-## Copy the framework libraries
+## Copy the framework libraries manually
 
-The inventory prints every framework library it finds. Set `HMI` to the directory containing both libraries, then copy them
+The wrapper does this automatically. For troubleshooting, set `HMI` to a directory containing both libraries, then copy them
 without uploading anything to the head unit:
 
 ```sh
@@ -37,8 +38,9 @@ ssh root@EVO_IP "cat $HMI/libAppFramework.A.so" > local/evo-hmi-libs/libAppFrame
 ssh root@EVO_IP "cat $HMI/libCoreFramework.A.so" > local/evo-hmi-libs/libCoreFramework.A.so
 ```
 
-For a unit that reports the Classic location instead, use `HMI=/opt/hmi/lib`. For the ID4 layout behind `hu-omap`, use
-`HMI=/net/hu-omap/opt/hmi/ID4/lib`; the explicit remote path avoids resolving its absolute `lib` symlink on `hu-jacinto`.
+For a unit that reports the Classic location instead, use `HMI=/opt/hmi/lib`. For the ID4 layout behind `hu-omap`, use the
+mounted-runtime path printed by the inventory, such as `HMI=/net/hu-omap/fs/sda0/opt/hmi/ID4/lib`. The explicit path avoids
+resolving the absolute `lib` symlink on `hu-jacinto`; the listing also contains a duplicate under `repository/istep`.
 Keep the libraries and inventory in `local/`; it is git-ignored because BMW/QNX binaries and private diagnostic data must not be committed.
 
 ## ARM build container

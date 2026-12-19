@@ -28,6 +28,8 @@ for path in \
     /net/hu-omap/opt/hmi \
     /net/hu-omap/opt/hmi/ID4 \
     /net/hu-omap/opt/hmi/ID5 \
+    /net/hu-omap/fs/sda0/opt/hmi \
+    /net/hu-omap/fs/sda0/opt/hmi/ID4 \
     /var/opt/hmi/data \
     /var/opt/hmi/data/ID5
 do
@@ -47,7 +49,9 @@ for path in \
     /net/hu-omap/opt/hmi/ID4/lib/libAppFramework.A.so \
     /net/hu-omap/opt/hmi/ID4/lib/libCoreFramework.A.so \
     /net/hu-omap/opt/hmi/ID5/lib/libAppFramework.A.so \
-    /net/hu-omap/opt/hmi/ID5/lib/libCoreFramework.A.so
+    /net/hu-omap/opt/hmi/ID5/lib/libCoreFramework.A.so \
+    /net/hu-omap/fs/sda0/opt/hmi/ID4/lib/libAppFramework.A.so \
+    /net/hu-omap/fs/sda0/opt/hmi/ID4/lib/libCoreFramework.A.so
 do
     show_library "$path"
 done
