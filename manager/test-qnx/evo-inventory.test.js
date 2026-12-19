@@ -24,7 +24,9 @@ async function run(command, stdin = '') {
 }
 
 test('existing, absent and empty HMI paths produce a clean read-only inventory', async () => {
-  await run('mkdir -p /opt/hmi/ID5/lib /opt/hmi/ID5/data/ro/Plugins /var/opt/hmi/data/ID5/Plugins');
+  await run('mkdir -p /opt/hmi/ID4/lib /opt/hmi/ID5/lib /opt/hmi/ID5/data/ro/Plugins /var/opt/hmi/data/ID5/Plugins');
+  await run("cat > '/opt/hmi/ID4/lib/libAppFramework.A.so'", 'app framework\n');
+  await run("cat > '/opt/hmi/ID4/lib/libCoreFramework.A.so'", 'core framework\n');
   await run("cat > '/opt/hmi/ID5/lib/libAppFramework.A.so'", 'app framework\n');
   await run("cat > '/opt/hmi/ID5/lib/libCoreFramework.A.so'", 'core framework\n');
 
@@ -32,6 +34,9 @@ test('existing, absent and empty HMI paths produce a clean read-only inventory',
   const output = await run('sh -s', script);
 
   assert.match(output, /=== SYSTEM ===\nQNX /);
+  assert.match(output, /--- \/opt\/hmi\/ID4\n/);
+  assert.match(output, /[0-9]+ 14 \/opt\/hmi\/ID4\/lib\/libAppFramework\.A\.so/);
+  assert.match(output, /[0-9]+ 15 \/opt\/hmi\/ID4\/lib\/libCoreFramework\.A\.so/);
   assert.match(output, /--- \/opt\/hmi\/ID5\n/);
   assert.match(output, /[0-9]+ 14 \/opt\/hmi\/ID5\/lib\/libAppFramework\.A\.so/);
   assert.match(output, /[0-9]+ 15 \/opt\/hmi\/ID5\/lib\/libCoreFramework\.A\.so/);

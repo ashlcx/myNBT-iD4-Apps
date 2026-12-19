@@ -23,8 +23,10 @@ uname -a
 echo "=== HMI DIRECTORIES ==="
 for path in \
     /opt/hmi \
+    /opt/hmi/ID4 \
     /opt/hmi/ID5 \
     /net/hu-omap/opt/hmi \
+    /net/hu-omap/opt/hmi/ID4 \
     /net/hu-omap/opt/hmi/ID5 \
     /var/opt/hmi/data \
     /var/opt/hmi/data/ID5
@@ -36,10 +38,14 @@ echo "=== FRAMEWORK LIBRARIES ==="
 for path in \
     /opt/hmi/lib/libAppFramework.A.so \
     /opt/hmi/lib/libCoreFramework.A.so \
+    /opt/hmi/ID4/lib/libAppFramework.A.so \
+    /opt/hmi/ID4/lib/libCoreFramework.A.so \
     /opt/hmi/ID5/lib/libAppFramework.A.so \
     /opt/hmi/ID5/lib/libCoreFramework.A.so \
     /net/hu-omap/opt/hmi/lib/libAppFramework.A.so \
     /net/hu-omap/opt/hmi/lib/libCoreFramework.A.so \
+    /net/hu-omap/opt/hmi/ID4/lib/libAppFramework.A.so \
+    /net/hu-omap/opt/hmi/ID4/lib/libCoreFramework.A.so \
     /net/hu-omap/opt/hmi/ID5/lib/libAppFramework.A.so \
     /net/hu-omap/opt/hmi/ID5/lib/libCoreFramework.A.so
 do
