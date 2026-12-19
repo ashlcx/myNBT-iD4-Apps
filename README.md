@@ -19,7 +19,9 @@ an app store for your NBT: pick an app, then install, update or remove it in a f
 **Apple CarPlay** and **Android Auto**, **custom gauges** and **live data** from the car. Everything runs on the head
 unit itself.
 
-**Not** for NBT Evo, CIC, EntryNav or later iDrive generations.
+**Not** for CIC, EntryNav or later iDrive generations. NBT Evo installation is also unsupported. This fork additionally has
+[Linux laptop instructions for an experimental ARMv7 Performance build on early NBT Evo ID4](tools/evo/README.md); that
+build is not yet installable.
 
 > **Important:** an unofficial, experimental hobby project. Installing it modifies your head unit and can leave it
 > unusable. You do so **at your own risk**; to the extent permitted by law, the authors accept no liability. Read the

@@ -1,10 +1,50 @@
-# NBT Evo inventory
+# NBT Evo ID4 on a Linux laptop
 
-This standalone collector identifies the HMI layout and framework libraries on an NBT Evo. It does not install anything,
-change mounts, stop processes or restart the head unit. The Manager does not install Evo apps yet.
+This is the experimental ARMv7 build path for early NBT Evo hardware showing the ID4 interface. Only the Performance
+Dashboard page has an ARM build. The other apps and the Manager's installers still target the original x86 NBT. The
+Manager does not install Evo apps yet.
+
+## Laptop quick start
+
+You need Git, Docker, Bash, OpenSSH, `setsid` and `cksum`. Docker builds the pinned GCC 8.5/QNX 6.5 ARM toolchain; review
+its QNX licensing requirements below before using it. Clone your fork and enter it:
+
+```sh
+git clone git@github.com:ashlcx/myNBT-iD4-Apps.git
+cd myNBT-iD4-Apps
+./tools/evo/toolchain.sh setup
+```
+
+Connect the laptop to the car with ENET, turn the ignition on and collect the inventory and your unit's own framework
+libraries. Replace `EVO_IP` with the Evo's actual SSH address:
+
+```sh
+./tools/evo/collect.sh root@EVO_IP
+```
+
+Then build the complete ARM Performance Dashboard:
+
+```sh
+./tools/evo/toolchain.sh python3 apps/boost-sport/build.py --fw local/evo-hmi-libs
+```
+
+The package is `build/boost-sport-armv7/page/BoostSport.zip`. Do not copy its Classic x86 counterpart to an Evo.
+The detailed collection, outputs and validation are below.
+
+To run the Linux Manager UI from this checkout, use Node.js 24:
+
+```sh
+npm ci
+npm start
+```
+
+The **Head unit type** selector is present, but this build has no Evo app installer, so Evo is deliberately refused.
+For a Classic-payload AppImage, see [the Manager's build guide](../../manager/README.md#building). Building the ARM
+package does not produce or require an AppImage.
 
 ## Collect the inventory
 
+The standalone collector does not install anything, change mounts, stop processes or restart the head unit.
 Run from the repository root, replacing `EVO_IP` with the head unit's address:
 
 ```sh
