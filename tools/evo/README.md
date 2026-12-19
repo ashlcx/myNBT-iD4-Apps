@@ -1,7 +1,7 @@
 # NBT Evo inventory
 
 This standalone collector identifies the HMI layout and framework libraries on an NBT Evo. It does not install anything,
-change mounts, stop processes or restart the head unit. Evo apps are not supported yet.
+change mounts, stop processes or restart the head unit. The Manager does not install Evo apps yet.
 
 ## Collect the inventory
 
@@ -66,8 +66,19 @@ Build the Performance Dashboard's power and health panel objects:
 Outputs are `build/power-armv7/power_panel.o` and `build/boost-sport-armv7/health/health.o`. Classic x86 outputs keep their
 existing paths. Other commands can run in the same container through `toolchain.sh`.
 
-These objects are build checks, not installable Evo apps. The Evo ID4 plugin adapter, framework libraries, installer paths and
-real-unit tests still need the inventory above. Do not install ARM objects or Classic plugins on an Evo.
+With the two collected ID4 framework libraries in `local/evo-hmi-libs/`, build the complete Performance page:
+
+```sh
+./tools/evo/toolchain.sh python3 apps/boost-sport/build.py --fw local/evo-hmi-libs
+```
+
+The package is `build/boost-sport-armv7/page/BoostSport.zip`; its extracted files are in `page/payload/`. The build checks
+every undefined symbol against the collected ID4 frameworks and the QNX ARM runtime. This early ID4 framework exports the
+same `PluginApp` constructor as Classic, so it needs no ID5 RHMI constructor adapter. The ARM package uses CDS only and omits
+the unverified MOST reader.
+
+These are build artifacts, not yet Manager-installable Evo apps. The inventory must establish the Evo plugin/runtime paths,
+and the page still needs a controlled real-unit load test. Do not install ARM objects or Classic plugins on an Evo.
 
 ## Test
 

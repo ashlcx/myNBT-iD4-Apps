@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# dynamic symbol names in Classic x86 ELF libraries
+# dynamic symbol names in Classic x86 and ARM ELF libraries
 import struct
 
 HMI_LIBS = ('libAppFramework.A.so', 'libCoreFramework.A.so')
@@ -9,8 +9,9 @@ RUNTIME_LIBS = ('libcpp-ne.so.4', 'libc.so.3')
 def dynamic_symbols(data):
     if len(data) < 52 or data[:7] != b'\x7fELF\x01\x01\x01':
         raise ValueError('expected a 32-bit little-endian ELF file')
-    if struct.unpack_from('<HH', data, 16) != (3, 3):
-        raise ValueError('expected an x86 shared object')
+    kind, machine = struct.unpack_from('<HH', data, 16)
+    if kind != 3 or machine not in (3, 40):
+        raise ValueError('expected an x86 or ARM shared object')
     shoff, = struct.unpack_from('<I', data, 32)
     shentsize, shnum = struct.unpack_from('<HH', data, 46)
     if not shoff or shentsize != 40 or shoff + shnum * 40 > len(data):

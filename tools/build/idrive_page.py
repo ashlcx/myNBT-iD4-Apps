@@ -23,19 +23,22 @@ IMAGES_DRAWN_PER_PAGE = 60
 
 def build_library(args, target, sources):
     env = os.environ.copy()
-    host = args.sdp / "host/win32/x86"
-    env.update(QNX_HOST=str(host), QNX_TARGET=str(args.sdp / "target/qnx6"))
-    env["PATH"] = str(host / "usr/bin") + os.pathsep + env["PATH"]
+    cpu = qnx.target_cpu()
     libs = [args.fw / name for name in HMI_LIBS]
-    libs += [args.sdp / "target/qnx6/x86/lib" / name for name in RUNTIME_LIBS]
-    compiler = host / "usr/bin/ntox86-g++.exe"
+    cpu_dir = "x86" if cpu == "x86" else "armle-v7"
+    runtime = RUNTIME_LIBS if cpu == "x86" else ("libstdc++.so.6", "libc.so.3")
+    libs += [args.sdp / "target/qnx6" / cpu_dir / "lib" / name for name in runtime]
+    compiler = qnx.cpu_tool("g++")
     subprocess.run([
         compiler, "-O2", "-Wall", "-Wextra", "-Werror", "-fPIC", "-fvisibility=hidden",
-        "-fno-exceptions", "-fno-rtti", "-shared", "-nostdlib", "-Wl,-s,-z,defs",
+        "-fno-exceptions", "-fno-rtti",
+        # QNX 6.5's C++ runtime has no C++14 sized-delete entry point.
+        *(["-fno-sized-deallocation"] if cpu == "armv7" else []),
+        "-shared", "-nostdlib", "-Wl,-s,-z,defs",
         "-Wl,-soname," + target.name, "-I", REPOSITORY, *sources,
         *libs, "-o", target,
     ], env=env, check=True)
-    return host / "usr/bin/ntox86-nm.exe", libs
+    return qnx.cpu_tool("nm"), libs
 
 
 def write_symbols(library, nm, providers, output):

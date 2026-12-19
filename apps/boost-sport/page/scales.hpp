@@ -3,7 +3,6 @@
 #ifndef APPS_BOOST_SPORT_PAGE_SCALES_HPP
 #define APPS_BOOST_SPORT_PAGE_SCALES_HPP
 
-#include <stddef.h>
 #include <string.h>
 
 namespace sport_config {
