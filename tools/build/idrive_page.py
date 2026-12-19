@@ -29,6 +29,7 @@ def build_library(args, target, sources):
     runtime = RUNTIME_LIBS if cpu == "x86" else ("libstdc++.so.6", "libc.so.3")
     libs += [args.sdp / "target/qnx6" / cpu_dir / "lib" / name for name in runtime]
     compiler = qnx.cpu_tool("g++")
+    # ARM uses static libgcc for 64-bit arithmetic helpers absent from QNX libc.
     subprocess.run([
         compiler, "-O2", "-Wall", "-Wextra", "-Werror", "-fPIC", "-fvisibility=hidden",
         "-fno-exceptions", "-fno-rtti",
@@ -36,7 +37,7 @@ def build_library(args, target, sources):
         *(["-fno-sized-deallocation"] if cpu == "armv7" else []),
         "-shared", "-nostdlib", "-Wl,-s,-z,defs",
         "-Wl,-soname," + target.name, "-I", REPOSITORY, *sources,
-        *libs, "-o", target,
+        *libs, *(["-lgcc"] if cpu == "armv7" else []), "-o", target,
     ], env=env, check=True)
     return qnx.cpu_tool("nm"), libs
 

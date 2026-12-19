@@ -1,8 +1,8 @@
 # NBT Evo ID4 on a Linux laptop
 
-This is the experimental ARMv7 build path for early NBT Evo hardware showing the ID4 interface. Only the Performance
-Dashboard page has an ARM build. The other apps and the Manager's installers still target the original x86 NBT. The
-Manager does not install Evo apps yet.
+This is the experimental ARMv7 build path for early NBT Evo hardware showing the ID4 interface. All five native dashboard
+pages have ARM builds; Android Auto/CarPlay is separate and excluded. The Manager's installers still target the original
+x86 NBT and do not install Evo apps yet.
 
 ## Laptop quick start
 
@@ -85,7 +85,7 @@ Keep the libraries and inventory in `local/`; it is git-ignored because BMW/QNX 
 
 ## ARM build container
 
-The Performance screen's native panel objects can be cross-compiled for QNX 6.5 ARMv7 on Linux. This uses GCC 8.5 from the
+The native dashboard pages can be cross-compiled for QNX 6.5 ARMv7 on Linux. This uses GCC 8.5 from the
 external [luka-dev/qnx65-armv7-toolchain](https://github.com/luka-dev/qnx65-armv7-toolchain), pinned to commit `9c5340a`.
 The source is cloned into git-ignored `local/`; it is not vendored. Review the external project's QNX licensing requirements
 before using it.
@@ -114,11 +114,28 @@ With the two collected ID4 framework libraries in `local/evo-hmi-libs/`, build t
 
 The package is `build/boost-sport-armv7/page/BoostSport.zip`; its extracted files are in `page/payload/`. The build checks
 every undefined symbol against the collected ID4 frameworks and the QNX ARM runtime. This early ID4 framework exports the
-same `PluginApp` constructor as Classic, so it needs no ID5 RHMI constructor adapter. The ARM package uses CDS only and omits
-the unverified MOST reader.
+same `PluginApp` constructor as Classic, so it needs no ID5 RHMI constructor adapter.
+
+Build the other native dashboard pages with:
+
+```sh
+./tools/evo/toolchain.sh python3 apps/acceleration-timer/build.py --fw local/evo-hmi-libs
+./tools/evo/toolchain.sh python3 apps/g-force/build.py --fw local/evo-hmi-libs
+./tools/evo/toolchain.sh python3 apps/trip-and-fuel/build.py --fw local/evo-hmi-libs
+./tools/evo/toolchain.sh python3 apps/boost-and-torque/page/build.py \
+  --fw local/evo-hmi-libs --out build/boost-and-torque-armv7/page
+```
+
+Their packages are respectively `AccelerationTimer.zip`, `GForce.zip`, `TripAndFuel.zip` and `BoostAndTorque.zip` under
+`build/<app>-armv7/page/`. Each package contains the ARM `pluginAppInfo` library, XML and resources; Classic x86 outputs keep
+their existing paths. The build's symbol check rejects unresolved imports.
+
+All ARM packages omit the unverified MOST/DSI helper programs and use CDS page data only. In particular, Trip and Fuel has
+no `nbt_trip` cluster-distance helper, and Boost and Torque has no `nbt_boost`, so boost pressure is unavailable. Android
+Auto/CarPlay is not part of this build path.
 
 These are build artifacts, not yet Manager-installable Evo apps. The inventory must establish the Evo plugin/runtime paths,
-and the page still needs a controlled real-unit load test. Do not install ARM objects or Classic plugins on an Evo.
+and every page still needs a controlled real-unit load test. Do not install ARM objects or Classic plugins on an Evo.
 
 ## Test
 

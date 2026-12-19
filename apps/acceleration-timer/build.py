@@ -11,7 +11,6 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT = ROOT / "build/acceleration-timer"
 NAME = "AccelerationTimer"
 sys.path.insert(0, str(ROOT / "tools/build"))
 sys.path.insert(0, str(ROOT / "platform/sport-page/panel"))
@@ -19,6 +18,8 @@ sys.path.insert(0, str(HERE / "panel"))
 from layout import Panel
 import qnx_toolchain as qnx
 from idrive_page import build_images, build_library, write_symbols, LANGUAGES
+
+OUT = ROOT / "build" / ("acceleration-timer" if qnx.target_cpu() == "x86" else "acceleration-timer-armv7")
 
 PROGRAMS = ("nbt_sport",)
 
@@ -62,12 +63,15 @@ def main():
     folder = OUT / "page"
     folder.mkdir(exist_ok=True, parents=True)
     os.environ["TMP"] = os.environ["TEMP"] = str(folder)
-    reader = [ROOT / "platform/sport-reader/build.py", "--files", HERE / "reader/files.cpp", "--out", OUT / "reader"]
-    subprocess.run([sys.executable, "-B", *reader], cwd=ROOT, check=True)
+    # Evo's MOST reader ABI is unverified; the ARM page uses CDS only.
+    if qnx.target_cpu() == "x86":
+        reader = [ROOT / "platform/sport-reader/build.py", "--files", HERE / "reader/files.cpp", "--out", OUT / "reader"]
+        subprocess.run([sys.executable, "-B", *reader], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         stage = Path(temp)
         page(args, stage)
-        shutil.copyfile(OUT / "reader/nbt_sport", stage / "nbt_sport")
+        if qnx.target_cpu() == "x86":
+            shutil.copyfile(OUT / "reader/nbt_sport", stage / "nbt_sport")
         package(stage, folder)
     print(folder / f"{NAME}.zip")
 
