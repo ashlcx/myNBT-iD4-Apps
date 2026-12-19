@@ -25,13 +25,17 @@ async function setup(t, bytes = executable()) {
   return root;
 }
 
-function session(dsi) {
+function session(dsi, { tools = true } = {}) {
   const commands = [];
   return {
     commands,
     starts: [],
     async execute(command, options) {
       commands.push({ command, options });
+      if (command.startsWith('for name in chmod mv')) {
+        const paths = tools ? 'chmod=/proc/boot/chmod\nmv=/proc/boot/mv\n' : '';
+        return { code: 0, stdout: Buffer.from(paths) };
+      }
       if (command.startsWith('cat ')) return { code: 0, stdout: dsi };
       return { code: 0, stdout: Buffer.alloc(0) };
     },
@@ -51,11 +55,25 @@ test('a matching DSI library gates upload and raw streaming', async t => {
   const handle = await tool.start(remote, { raw: true, onData() {}, log: line => lines.push(line) });
   assert.ok(handle.done);
   assert.equal(remote.commands[0].command, "cat '" + DSI_PATHS[0] + "'");
-  assert.equal(remote.commands[1].command, "cat > '" + PROGRAM + ".tmp'");
-  assert.deepEqual(remote.commands[1].options.stdin, executable());
+  assert.match(remote.commands[1].command, /^for name in chmod mv/);
+  assert.equal(remote.commands[2].command, "cat > '" + PROGRAM + ".tmp'");
+  assert.deepEqual(remote.commands[2].options.stdin, executable());
+  assert.equal(remote.commands[3].command,
+    "'/proc/boot/chmod' 700 '" + PROGRAM + ".tmp' && '/proc/boot/mv' '" + PROGRAM + ".tmp' '" + PROGRAM + "'");
   assert.equal(remote.starts[0].command,
     "NBT_DSI_LIB='" + DSI_PATHS[0] + "' '" + PROGRAM + "' --raw");
   assert.ok(lines.some(line => line.includes('DSI library matched')));
+});
+
+test('missing QNX chmod or mv refuses before upload', async t => {
+  const payload = await setup(t);
+  const dsi = Buffer.from('audited test DSI');
+  const remote = session(dsi, { tools: false });
+  const tool = createMostDiagnostics(payload, { dsiHash: createHash('sha256').update(dsi).digest('hex') });
+  await assert.rejects(tool.start(remote), /chmod or mv is unavailable/);
+  assert.equal(remote.commands.length, 2);
+  assert.ok(remote.commands.every(({ command }) => !command.startsWith('cat >')));
+  assert.equal(remote.starts.length, 0);
 });
 
 test('a different DSI library is read-only and refuses to run', async t => {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
 const { mkdtemp, mkdir, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
@@ -7,6 +9,7 @@ const { test } = require('node:test');
 const { createVideoInventory } = require('../src/nbt/video-inventory');
 
 const ROOT = resolve(__dirname, '../..');
+const executeFile = promisify(execFile);
 
 test('video inventory streams both visible scripts through one read-only SSH shell', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'myNBT-video-inventory-'));
@@ -55,4 +58,23 @@ test('collector contains no playback, service-control, write or surface-modifica
   const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.build.files.includes('tools/evo/inventory.sh'));
   assert.ok(pkg.build.files.includes('tools/evo/video-inventory.sh'));
+});
+
+test('collectors tolerate a reduced command PATH without printf', async () => {
+  const base = await readFile(join(ROOT, 'tools/evo/inventory.sh'), 'utf8');
+  const videoPath = join(ROOT, 'tools/evo/video-inventory.sh');
+  const script = await readFile(videoPath, 'utf8');
+  assert.doesNotMatch(base, /\bprintf\b|set -e/);
+  assert.doesNotMatch(script, /(^|[;|&]\s*|\$\()\s*printf\s/m);
+  assert.match(base, /CKSUM_NOT_COLLECTED/);
+  assert.match(base, /for directory in \/proc\/boot \/bin \/usr\/bin/);
+  assert.match(base, /\$directory\/cksum/);
+  assert.match(script, /command -v/);
+  assert.match(script, /for directory in \/proc\/boot \/bin \/usr\/bin/);
+  const { stdout, stderr } = await executeFile('/bin/sh', [videoPath], {
+    env: { ...process.env, PATH: '/nonexistent' },
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  assert.match(stdout, /NME_OPTIONS_NOT_COLLECTED/);
+  assert.doesNotMatch(stderr, /cannot execute|not found/i);
 });

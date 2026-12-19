@@ -88,11 +88,14 @@ collectors enable **Android Auto Video Inventory**. Classic installers remain NB
 - **Shows each app** with a picture of its page, whether it is installed, and **Install**, **Update** or **Uninstall**.
 - **Checks before it writes:** it makes sure the head unit has everything the app needs, copies the files, reads them
   back and arms the [startup guard](#features). Nothing is written until you tick the two boxes of the note.
-- **MOST Diagnostics on a matching Evo:** checks the audited DSI library hash before writing, stages the probe in temporary
+- **MOST Diagnostics on a matching Evo:** checks the audited DSI library hash before writing, locates `chmod` and `mv` in
+  `/proc/boot`, `/bin` or `/usr/bin`, and refuses before upload if either is unavailable. It stages the probe in temporary
   memory, and provides Start/Stop, optional raw events, live output and log saving. No Evo app installation is enabled.
 - **Android Auto Video Inventory:** streams the existing framework inventory and a read-only Cinemo/Screen/LayerManager/MMR
-  inventory, with live output, cancellation and local log saving. It uploads nothing and never plays video, changes a surface
-  or writes an io-nme option. Without an approved native GET-only helper, io-nme options are explicitly `NOT_COLLECTED`.
+  inventory, with live output, cancellation and local log saving. Shell `echo` and absolute `/proc/boot` tool fallbacks
+  tolerate the reduced Evo command environment; missing utilities remain `NOT_COLLECTED`. It uploads nothing and never plays
+  video, changes a surface or writes an io-nme option. Without an approved native GET-only helper, io-nme options are
+  explicitly `NOT_COLLECTED`.
 - **Says what went wrong** in plain words, with the full details in the log.
 - **Tools** per app: refreshing the status and saving the logs.
 - **Updates itself:** it says when a newer version is out and puts it in place once you agree.

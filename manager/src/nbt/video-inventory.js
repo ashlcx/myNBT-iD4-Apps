@@ -12,7 +12,7 @@ function createVideoInventory({ root = join(__dirname, '../../..') } = {}) {
     async start(session, onData = () => {}) {
       if (!this.available()) throw new InstallError('The video inventory scripts are not packaged.');
       const [base, video] = await Promise.all([readFile(basePath, 'utf8'), readFile(videoPath, 'utf8')]);
-      const script = `(\n${base.replace(/\s*$/, '')}\n)\nprintf 'EXISTING_INVENTORY_EXIT %s\\n' "$?"\n${video}`;
+      const script = `(\n${base.replace(/\s*$/, '')}\n)\necho "EXISTING_INVENTORY_EXIT $?"\n${video}`;
       return session.start('sh -s', onData, Buffer.from(script));
     },
   };

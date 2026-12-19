@@ -159,7 +159,9 @@ The Manager uploads only to temporary `/dev/shmem`, and only after the unit's `l
 NBTevo_3D1511 library's SHA256 `85c87c9ef51b29d3540ac695f250c8869ecb69155784d14309fac8714b4a8cfb`. That library is in
 PSDZdata payload `swfl_0000271a` versions 001_056_001 and 001_060_001. Its CDSIClient/CDSIConnection/CDSIOStream sizes,
 fields and client vtable slots were checked against the shim. A missing or different library is a hard stop before any write.
-This check is specific to that firmware, not permission to run the probe against another Evo.
+This check is specific to that firmware, not permission to run the probe against another Evo. Before upload, the Manager also
+locates QNX `chmod` and `mv` in `/proc/boot`, `/bin` or `/usr/bin` and uses their absolute paths. If either is unavailable it
+stops before writing; it does not substitute the dynamic linker or bypass executable-permission setup.
 
 For a newly collected library, `--dsi local/PATH/libsys_dsi_colibry.gpp.so.8` checks required exports, but a symbol match alone
 is not sufficient: object offsets and vtable slots still need review. Do not bypass the Manager's firmware hash gate. The
@@ -181,8 +183,11 @@ not upload a file.
 The collector retains the framework/plugin checks and adds firmware metadata, OMAP process/library inspection, selected
 environment variables, device/PPS presence, Cinemo Screen/DCE configuration, display and LayerManager queries, the optional
 007 MMR path, and DSI/A2I checksums. It runs only the seven documented LayerManager `get` queries and QNX `use` on NmeCmdLine.
-Missing files and commands are reported as `MISSING`/`NOT_COLLECTED`. Text files are capped, binary files are skipped, and
-io-nme options remain `NME_OPTIONS_NOT_COLLECTED` until a separately reviewed native GET-only helper exists.
+Missing files and commands are reported as `MISSING`/`NOT_COLLECTED`. Output uses shell `echo`; tool lookup includes
+`command -v` and absolute `/proc/boot` paths, so a reduced Evo PATH or an external `printf` failure does not discard the
+inventory. Text files are capped, binary files are skipped, and io-nme options remain `NME_OPTIONS_NOT_COLLECTED` until a
+separately reviewed native GET-only helper exists. An interrupted log with `cannot execute` errors is evidence of a command
+failure, not proof that the corresponding video hardware or service is absent.
 
 It performs no playback, mounts, service control, file writes, surface modifications, MMR attachment or io-nme SET. The log
 can contain private vehicle/network data: keep it local and redact VINs, serial numbers, MAC addresses and Wi-Fi credentials

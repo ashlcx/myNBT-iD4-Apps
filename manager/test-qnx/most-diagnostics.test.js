@@ -46,7 +46,7 @@ async function run(command, stdin) {
 test('missing or different DSI refuses before writing to QNX', async () => {
   await run("rm -f '/dev/shmem/nbt_most_probe' '/dev/shmem/nbt_most_probe.tmp'");
   await assert.rejects(createMostDiagnostics(payload).start(machine.session),
-    /MOST diagnostic library is not a supported build/);
+    /audited Evo gpp DSI library was not found/);
   for (const path of [`${PROBE}.tmp`, PROBE]) {
     const result = await machine.session.execute(`test ! -f '${path}'`, { check: false });
     assert.equal(result.code, 0, path);

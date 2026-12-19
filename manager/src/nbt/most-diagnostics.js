@@ -16,6 +16,14 @@ const DSI_PATHS = [
   '/net/hu-omap/fs/sda0/repository/istep/opt/sys/lib/libsys_dsi_colibry.gpp.so.8',
 ];
 const PROGRAM = '/dev/shmem/nbt_most_probe';
+const FIND_QNX_TOOLS = `for name in chmod mv; do
+  for directory in /proc/boot /bin /usr/bin; do
+    if test -x "$directory/$name"; then
+      echo "$name=$directory/$name"
+      break
+    fi
+  done
+done`;
 const CONTRACT = {
   machine: 40,
   libraries: ['libstdc++.so.6', 'libm.so.2', 'libc.so.3'],
@@ -40,6 +48,22 @@ function createMostDiagnostics(payload, { dsiHash = DSI_SHA256 } = {}) {
       'The audited Evo gpp DSI library was not found. The probe was not started.');
   }
 
+  async function qnxTools(session) {
+    const { stdout } = await session.execute(FIND_QNX_TOOLS, { timeout: 10 });
+    const paths = {};
+    for (const line of stdout.toString().split(/\r?\n/)) {
+      for (const name of ['chmod', 'mv']) {
+        for (const directory of ['/proc/boot', '/bin', '/usr/bin']) {
+          if (line === `${name}=${directory}/${name}`) paths[name] = `${directory}/${name}`;
+        }
+      }
+    }
+    if (!paths.chmod || !paths.mv) {
+      throw new InstallError('QNX chmod or mv is unavailable in /proc/boot, /bin and /usr/bin. The probe was not uploaded.');
+    }
+    return paths;
+  }
+
   return {
     available: () => existsSync(file),
     async start(session, { raw = false, onData = () => {}, log = () => {} } = {}) {
@@ -50,9 +74,11 @@ function createMostDiagnostics(payload, { dsiHash = DSI_SHA256 } = {}) {
       log('Checking the Evo DSI library ...');
       const library = await auditedLibrary(session);
       log('DSI library matched: ' + library);
+      const tools = await qnxTools(session);
+      log('QNX tools: ' + tools.chmod + ', ' + tools.mv);
       await session.execute("cat > '" + PROGRAM + ".tmp'", { stdin: data, timeout: 30, check: true });
-      await session.execute("chmod 700 '" + PROGRAM + ".tmp' && mv '" + PROGRAM + ".tmp' '" + PROGRAM + "'",
-        { timeout: 20, check: true });
+      await session.execute("'" + tools.chmod + "' 700 '" + PROGRAM + ".tmp' && '" + tools.mv + "' '" +
+        PROGRAM + ".tmp' '" + PROGRAM + "'", { timeout: 20, check: true });
       log('Starting MOST diagnostics' + (raw ? ' with raw DSI events' : '') + ' ...');
       return session.start("NBT_DSI_LIB='" + library + "' '" + PROGRAM + "'" + (raw ? ' --raw' : ''), onData);
     },

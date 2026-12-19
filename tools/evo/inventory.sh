@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Collect read-only NBT Evo HMI platform details over SSH.
-set -eu
+set -u
 
 show_directory() {
     if test -d "$1"; then
@@ -13,7 +13,13 @@ show_directory() {
 show_library() {
     if test -f "$1"; then
         ls -l "$1"
-        cksum "$1"
+        for directory in /proc/boot /bin /usr/bin; do
+            if test -x "$directory/cksum"; then
+                "$directory/cksum" "$1"
+                return
+            fi
+        done
+        echo "CKSUM_NOT_COLLECTED $1"
     fi
 }
 
