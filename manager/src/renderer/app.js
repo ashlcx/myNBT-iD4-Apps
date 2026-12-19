@@ -21,6 +21,7 @@ const updates = new Set();
 const editedSettings = new Map();
 let apps = [];
 let targets = [];
+let mostAvailable = false;
 let selected;
 let connected = false;
 let consent = false;
@@ -86,15 +87,20 @@ function render() {
     section.hidden = !section.querySelector('.app-card:not([hidden])');
   }
   const noApps = available.length === 0;
+  const diagnostics = target.id === 'nbt-evo-id4' && mostAvailable;
   byId('no-apps').hidden = !noApps;
-  byId('no-apps').textContent = 'There are no apps for ' + target.short + ' in this build.';
-  byId('target-note').hidden = !noApps;
-  byId('target-note').textContent = target.id === 'nbt-evo-id4'
-    ? 'Evo apps are not included yet. The unit’s HMI interface still needs validation.'
-    : 'No apps are available for this head unit type.';
-  byId('connect').disabled = busy || (!connected && noApps);
+  byId('no-apps').textContent = diagnostics
+    ? 'No apps are installable on this Evo yet. MOST Diagnostics is available below.'
+    : 'There are no apps for ' + target.short + ' in this build.';
+  byId('target-note').hidden = !noApps && !diagnostics;
+  byId('target-note').textContent = diagnostics
+    ? 'Diagnostics only: Start verifies the exact audited DSI firmware before installing the temporary probe.'
+    : target.id === 'nbt-evo-id4'
+      ? 'Evo apps and diagnostics are not included in this build.'
+      : 'No apps are available for this head unit type.';
+  byId('connect').disabled = busy || (!connected && noApps && !diagnostics);
   // the session's head unit stays fixed until Disconnect, so the form cannot point at another one
-  byId('search').disabled = (busy && !searching) || connected || noApps;
+  byId('search').disabled = (busy && !searching) || connected || noApps && !diagnostics;
   byId('search').setAttribute('aria-busy', String(searching));
   byId('search').dataset.tip = searching ? 'Stop the search' : 'Search the ENET network (169.254.x.x) for the head unit';
   byId('connect').textContent = connected ? 'Disconnect' : 'Connect';
@@ -105,6 +111,7 @@ function render() {
   byId('restart').disabled = busy;
   byId('connect').classList.toggle('primary', !connected);
   for (const input of form.querySelectorAll('input, select')) input.disabled = busy || connected;
+  window.mostDiagnostics.render({ target, connected, busy });
   byId('app').hidden = !descriptor;
   byId('intro').hidden = Boolean(descriptor);
   if (!descriptor) return;
@@ -559,6 +566,7 @@ byId('target').addEventListener('change', () => {
   states.clear();
   updates.clear();
   editedSettings.clear();
+  window.mostDiagnostics.reset();
   connectionState('offline', 'Not connected');
   message();
   notice();
@@ -688,6 +696,7 @@ api.onDisconnect(() => {
   states.clear();
   updates.clear();
   editedSettings.clear();
+  window.mostDiagnostics.reset();
   connectionState('error', 'Connection lost');
   notice('SSH error: Connection lost.');
   render();
@@ -787,6 +796,8 @@ api.initialize().then(async settings => {
   byId('version').textContent = 'v' + settings.version;
   byId('host').value = settings.host;
   targets = settings.targets;
+  mostAvailable = settings.mostDiagnostics;
+  window.mostDiagnostics.initialize(mostAvailable, value => { busy = value; render(); });
   byId('target').replaceChildren(...targets.map(target => new Option(target.label, target.id)));
   byId('target').value = 'nbt';
   loadAdapters();

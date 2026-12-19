@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('installer', {
   connect: options => invoke('connect', options),
   disconnect: () => invoke('disconnect'),
   restart: () => invoke('restart'),
+  startMost: options => invoke('most-start', options),
+  stopMost: () => invoke('most-stop'),
+  saveMostLog: text => invoke('most-save', text),
   adapters: () => invoke('adapters'),
   openLink: url => invoke('open-link', url),
   search: options => invoke('search', options),
@@ -32,4 +35,6 @@ contextBridge.exposeInMainWorld('installer', {
   onLog: callback => listen('log', callback),
   onProgress: callback => listen('progress', callback),
   onDisconnect: callback => listen('disconnected', callback),
+  onMostData: callback => listen('most-data', callback),
+  onMostExit: callback => listen('most-exit', callback),
 });

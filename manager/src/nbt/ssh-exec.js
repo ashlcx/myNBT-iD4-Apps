@@ -56,4 +56,40 @@ function execute(client, command, { stdin, timeout, check, maxOutput = Infinity 
   });
 }
 
-module.exports = { execute };
+module.exports = { execute, start };
+
+function start(client, command, onData = () => {}) {
+  return new Promise((resolve, reject) => {
+    client.exec(command, (error, stream) => {
+      if (error) {
+        reject(new InstallError('SSH error: ' + error.message));
+        return;
+      }
+      let code = null;
+      let fallback;
+      let closed = false;
+      const done = new Promise((resolveDone, rejectDone) => {
+        stream.on('data', onData);
+        stream.stderr.on('data', onData);
+        stream.once('error', error => rejectDone(new InstallError('SSH error: ' + error.message)));
+        stream.once('exit', status => { if (typeof status === 'number') code = status; });
+        stream.once('close', status => {
+          closed = true;
+          if (typeof status === 'number') code = status;
+          clearTimeout(fallback);
+          resolveDone({ code });
+        });
+      });
+      resolve({
+        done,
+        stop() {
+          if (fallback || closed) return;
+          fallback = setTimeout(() => stream.close(), 2000);
+          fallback.unref();
+          stream.signal('TERM');
+        },
+      });
+      stream.end();
+    });
+  });
+}

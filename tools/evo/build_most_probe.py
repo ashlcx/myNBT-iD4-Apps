@@ -2,6 +2,7 @@
 # build the ARM MOST/DSI observer and audit its dynamic imports
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -42,6 +43,7 @@ def audit_dsi(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dsi", type=Path, help="collected Evo libsys_dsi_colibry for an export check")
+    parser.add_argument("--payload", type=Path, help="also stage the probe for the Apps Manager")
     args = parser.parse_args()
     if qnx.target_cpu() != "armv7":
         raise SystemExit("Use tools/evo/toolchain.sh; this probe currently builds only for ARMv7")
@@ -84,6 +86,11 @@ def main():
         audit_dsi(args.dsi.resolve())
     print(f"Built {binary} ({binary.stat().st_size} bytes); "
           f"{len(required)} required and {len(optional)} optional runtime imports checked")
+    if args.payload:
+        destination = args.payload.resolve() / "most-probe/nbt_most_probe"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(binary, destination)
+        print(f"Staged {destination}")
 
 
 if __name__ == "__main__":

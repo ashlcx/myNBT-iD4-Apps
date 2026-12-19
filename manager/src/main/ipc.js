@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const { BrowserWindow, dialog, ipcMain, net, shell } = require('electron');
+const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { DEFAULT_HOST, connect } = require('#nbt/ssh');
 const { discover, isLinkLocal, listAdapters } = require('#nbt/discover');
@@ -12,15 +13,17 @@ const { restartHeadUnit } = require('#nbt/restart');
 const { releaseStore } = require('./releases');
 const { RELEASES_PAGE } = require('./updater');
 const { TARGETS, headUnitTarget, supports } = require('#nbt/targets');
+const { createMostDiagnostics } = require('#nbt/most-diagnostics');
 
 function registerHandlers({ root, payload, userData, apps = discoverApps(root), connectHeadUnit = connect,
   findHeadUnit = discover, adapters = listAdapters, restart = restartHeadUnit, lock = exclusive, manage = removal,
   downloads = releaseStore({ folder: join(userData, 'packages'), fetch: (url, options) => net.fetch(url, options) }),
-  updates = null, quit = () => {} }) {
+  updates = null, quit = () => {}, diagnostics = createMostDiagnostics(payload) }) {
   const consent = consentStore(userData);
   let transport;
   let transportFrom;
   let sessionTarget;
+  let probeProcess;
   let busy = false;
   let handingOver = false;
   let search;
@@ -51,6 +54,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     version: require(join(root, 'package.json')).version,
     host: DEFAULT_HOST,
     targets: TARGETS,
+    mostDiagnostics: diagnostics.available(),
     apps: [...apps.values()].map(({ id, name, description, image, engine, controlUnit, settingsFields, fileCount,
       payloadFolder, releases, authors, project, updated, targets }) => ({
       releases, id, name, description, image, engine, controlUnit, settingsFields, payloadFolder, targets,
@@ -158,8 +162,27 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     }
   }
 
+  function stopProbe() {
+    const process = probeProcess;
+    probeProcess = null;
+    process?.stop();
+    return process;
+  }
+
+  function watchProbe(process, send, log) {
+    process.done.then(({ code }) => {
+      if (probeProcess === process) probeProcess = null;
+      send('installer:most-exit', { code });
+    }, error => {
+      if (probeProcess === process) probeProcess = null;
+      log('Error: ' + error.message);
+      send('installer:most-exit', { code: -1 });
+    });
+  }
+
   handle('installer:disconnect', async (_args, { log }) => {
     const session = transport;
+    stopProbe();
     transport = null;
     sessionTarget = null;
     session?.close();
@@ -206,7 +229,8 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:connect', async ({ host, port, user, password, localAddress, target = 'nbt' }, { log, send }) => {
     const selectedTarget = headUnitTarget(target);
     const compatible = new Map([...apps].filter(([, app]) => supports(app, selectedTarget.id)));
-    if (!compatible.size) throw new InstallError('This build has no apps for ' + selectedTarget.short + '.');
+    const canDiagnose = selectedTarget.id === 'nbt-evo-id4' && diagnostics.available();
+    if (!compatible.size && !canDiagnose) throw new InstallError('This build has no apps for ' + selectedTarget.short + '.');
     if (typeof host !== 'string' || !host.trim() || !Number.isInteger(port) || port < 1 || port > 65535 ||
         typeof user !== 'string' || !user.trim() || typeof password !== 'string') {
       throw new InstallError('Fill in the address, the port (1 to 65535) and the user.');
@@ -215,11 +239,13 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     let from = adapterAddress(localAddress);
     const linked = adapters().filter(adapter => adapter.linkLocal);
     if (from === undefined && isLinkLocal(host.trim()) && linked.length === 1) from = linked[0].address;
+    stopProbe();
     transport?.close();
     transport = null;
     sessionTarget = null;
     const session = await connectHeadUnit({ host: host.trim(), port, user: user.trim(), password, localAddress: from }, log, () => {
       if (session !== transport) return;
+      probeProcess = null;
       transport = null;
       sessionTarget = null;
       send('installer:disconnected');
@@ -250,6 +276,37 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     if (transport !== session) throw new InstallError('SSH error: Connection lost.');
     return Object.fromEntries(states);
   }, true);
+
+  handle('installer:most-start', async ({ raw = false } = {}, { log, send }) => {
+    if (!transport || sessionTarget !== 'nbt-evo-id4') throw new InstallError('Connect to an NBT Evo first.');
+    if (probeProcess) throw new InstallError('MOST diagnostics are already running.');
+    const session = transport;
+    const process = await diagnostics.start(session, {
+      raw, log, onData: chunk => send('installer:most-data', chunk.toString()),
+    });
+    if (transport !== session) {
+      process.stop();
+      throw new InstallError('SSH error: Connection lost.');
+    }
+    probeProcess = process;
+    watchProbe(process, send, log);
+  }, true);
+
+  handle('installer:most-stop', async () => {
+    const process = stopProbe();
+    if (process) await process.done;
+  }, true);
+
+  handle('installer:most-save', async (text, { event }) => {
+    if (typeof text !== 'string' || !text || text.length > 200000) throw new InstallError('Invalid diagnostic log.');
+    const selection = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Save MOST diagnostic log', defaultPath: 'most-diagnostics.log',
+      filters: [{ name: 'Log files', extensions: ['log', 'txt'] }],
+    });
+    if (selection.canceled) return false;
+    await writeFile(selection.filePath, text, 'utf8');
+    return true;
+  });
 
   handle('installer:operate', async ({ id, operation, settings, version, slot }, { log, send, event }) => {
     const app = apps.get(id);
@@ -302,7 +359,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   }, true);
 
   // closing during the hand-over is harmless: the old file stays until the new version takes its place
-  return { isBusy: () => busy && !handingOver };
+  return { isBusy: () => (busy || Boolean(probeProcess)) && !handingOver };
 }
 
 module.exports = { registerHandlers };

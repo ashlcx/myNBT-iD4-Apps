@@ -144,39 +144,32 @@ listener. It reports DSI attachment, MOST registration/link state, message and r
 segmentation loss and the first message headers. `--raw` also logs every raw DSI event; that is noisy and can record private
 vehicle data.
 
-Build it on Linux:
+Build it on Linux and stage it for the Apps Manager:
 
 ```sh
-./tools/evo/toolchain.sh python3 tools/evo/build_most_probe.py
+./tools/evo/toolchain.sh python3 tools/evo/build_most_probe.py --payload build/payload
+npm start
 ```
 
-The output is `build/most-probe-armv7/nbt_most_probe`. The build checks its QNX runtime imports. It has also passed QNX 6.5
-ARM tests for argument handling and a clean exit when no DSI library exists. Those tests do not exercise a real DSI library
-or MOST network.
+The output is `build/most-probe-armv7/nbt_most_probe`; the staged copy is `build/payload/most-probe/nbt_most_probe`.
+Build an AppImage with `npm run dist:linux` after staging it. In the Manager, select **NBT Evo**, connect, then use **MOST
+Diagnostics → Install / Start capture**. Stop ends the remote process; Save log writes the captured output to a local file.
 
-**Do not attach it to the Evo yet.** Collect the unit's actual `libsys_dsi_colibry` and pass its local path with `--dsi` to
-check the required exported symbols:
+The Manager uploads only to temporary `/dev/shmem`, and only after the unit's `libsys_dsi_colibry.gpp.so.8` matches the audited
+NBTevo_3D1511 library's SHA256 `85c87c9ef51b29d3540ac695f250c8869ecb69155784d14309fac8714b4a8cfb`. That library is in
+PSDZdata payload `swfl_0000271a` versions 001_056_001 and 001_060_001. Its CDSIClient/CDSIConnection/CDSIOStream sizes,
+fields and client vtable slots were checked against the shim. A missing or different library is a hard stop before any write.
+This check is specific to that firmware, not permission to run the probe against another Evo.
 
-```sh
-./tools/evo/toolchain.sh python3 tools/evo/build_most_probe.py --dsi local/PATH/libsys_dsi_colibry.so
-```
+For a newly collected library, `--dsi local/PATH/libsys_dsi_colibry.gpp.so.8` checks required exports, but a symbol match alone
+is not sufficient: object offsets and vtable slots still need review. Do not bypass the Manager's firmware hash gate. The
+service role/version defaults are diagnostic assumptions; use the resulting log to establish them rather than changing them
+blindly.
 
-A symbol match is necessary but not sufficient: the existing DSI shim's object offsets and vtable slots still require review
-against that exact library. The inventory must also establish a writable runtime directory, the DSI library path and the
-MOST service role/version. The current role/version defaults come from Classic NBT and must not be assumed correct on Evo.
-
-After those checks, stream the executable to the runtime path established by the inventory and capture its output on the
-laptop (replace both paths):
-
-```sh
-ssh root@EVO_IP 'cat > /RUNTIME/nbt_most_probe' < build/most-probe-armv7/nbt_most_probe
-ssh root@EVO_IP 'chmod 700 /RUNTIME/nbt_most_probe && NBT_DSI_LIB=/ACTUAL/libsys_dsi_colibry.so /RUNTIME/nbt_most_probe' \
-  | tee local/most-probe.log
-```
-
-Add `--raw` to the remote command only when the raw events are needed. Ctrl-C or closing SSH stops the probe. It registers a
-client and subscribes to DME `06/F0` device-control traffic, but sends no DME measurement or diagnostic request. This is
-observational, not a claim of safety on an unreviewed Evo DSI ABI.
+The build checks its QNX runtime imports. It has passed QNX 6.5 ARM tests for argument handling and a clean exit when no DSI
+library exists, but not a real DSI attachment or MOST network. The probe registers a client and subscribes to DME `06/F0`
+device-control traffic; it sends no DME measurement or diagnostic request. Enable raw events only when needed because the
+log is large and can contain private vehicle data.
 
 ## Test
 

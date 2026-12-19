@@ -79,14 +79,17 @@ new one makes trouble. Details: [apps/android-auto-and-carplay](../apps/android-
 
 A small Windows or Linux app that installs, updates and removes the apps on the head unit over the ENET cable. The Windows
 version runs without installing; Linux uses an AppImage. **Head unit type** selects the app catalog and is fixed for the
-whole SSH session. It defaults to **NBT (iDrive 4, x86)**. This build has no installable NBT Evo apps: choosing **NBT Evo
-(iDrive 4, ARMv7)** explains that and keeps Connect disabled rather than using the Classic x86 installers.
+whole SSH session. It defaults to **NBT (iDrive 4, x86)**. There are no installable NBT Evo apps yet. An Evo build containing
+`payload/most-probe/nbt_most_probe` enables the separate **MOST Diagnostics** panel instead: it can connect, verify the exact
+audited DSI firmware, install the temporary ARM probe and stream or save its log. Classic installers remain NBT-only.
 
 - **Finds the head unit:** the magnifier in the address field searches the ENET network (169.254.x.x) on SSH ports
   22 and 31. With several network ports on the PC, pick the one the cable is in, or leave it on **Automatic**.
 - **Shows each app** with a picture of its page, whether it is installed, and **Install**, **Update** or **Uninstall**.
 - **Checks before it writes:** it makes sure the head unit has everything the app needs, copies the files, reads them
   back and arms the [startup guard](#features). Nothing is written until you tick the two boxes of the note.
+- **MOST Diagnostics on a matching Evo:** checks the audited DSI library hash before writing, stages the probe in temporary
+  memory, and provides Start/Stop, optional raw events, live output and log saving. No Evo app installation is enabled.
 - **Says what went wrong** in plain words, with the full details in the log.
 - **Tools** per app: refreshing the status and saving the logs.
 - **Updates itself:** it says when a newer version is out and puts it in place once you agree.
@@ -215,7 +218,8 @@ Rebuild after changing revisions or staged files. `npm start` runs the app from 
 
 On Linux, `npm run dist:linux` packages the same validated Classic app payload as
 `build/installer/myNBT-Apps-Manager-<version>.AppImage`. The AppImage does not update itself; download a newer release
-manually. It does not add NBT Evo support.
+manually. To include Evo MOST Diagnostics, first stage the audited ARM probe as described in
+[the Evo guide](../tools/evo/README.md#mostdsi-probe-over-ssh). Evo app installation remains disabled.
 
 Tests: `tools/test/run_host_tests.sh` (Linux or the `qnx-open-host` container) and `npm test`.
 

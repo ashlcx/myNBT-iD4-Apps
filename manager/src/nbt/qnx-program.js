@@ -9,11 +9,12 @@ function requireLayout(condition, reason) {
   if (!condition) throw new Error(reason);
 }
 
-function segments(data) {
+function segments(data, machine = 3) {
   const u16 = at => data.readUInt16LE(at);
   const u32 = at => data.readUInt32LE(at);
   requireLayout(data.length >= 52 && data.subarray(0, 7).equals(elf32le), 'expected a 32-bit little-endian ELF');
-  requireLayout(u16(16) === 2 && u16(18) === 3 && u32(20) === 1 && u16(40) === 52, 'expected an i386 executable');
+  requireLayout([3, 40].includes(machine) && u16(16) === 2 && u16(18) === machine && u32(20) === 1 && u16(40) === 52,
+    machine === 40 ? 'expected an ARM executable' : 'expected an i386 executable');
   const ph = u32(28), count = u16(44);
   requireLayout(ph >= 52 && u16(42) === 32 && ph + count * 32 <= data.length, 'invalid program headers');
   const sh = u32(32), sections = u16(48);
@@ -92,7 +93,7 @@ function validateHelpers(files, contracts) {
     const data = files[file];
     try {
       requireLayout(Buffer.isBuffer(data), 'missing executable');
-      const { libraries, imports } = dependencies(data, segments(data));
+      const { libraries, imports } = dependencies(data, segments(data, contract.machine ?? 3));
       requireLayout(libraries.length === contract.libraries.length &&
         contract.libraries.every(name => libraries.includes(name)), 'unexpected runtime libraries');
       requireLayout(contract.imports.every(name => imports.has(name)), 'missing runtime symbols');

@@ -13,6 +13,7 @@
   <script defer src="releases.js"></script>
   <script defer src="slots.js"></script>
   <script defer src="manager-update.js"></script>
+  <script defer src="most-diagnostics.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -94,6 +95,21 @@
         <h2 id="apps-title">Apps</h2>
         <div class="cards" id="apps"></div>
         <p class="lead" id="no-apps" role="status" hidden></p>
+      </section>
+      <section class="card most-diagnostics" id="most-diagnostics" aria-labelledby="most-title" hidden>
+        <h2 id="most-title">MOST Diagnostics</h2>
+        <p>Start checks the Evo’s DSI library, installs the audited ARM probe into temporary memory and streams its log over
+          SSH. It subscribes to DME device control but sends no measurement or diagnostic request.</p>
+        <label class="most-raw">
+          <input type="checkbox" id="most-raw"> Raw DSI events (large logs; may contain vehicle data)
+        </label>
+        <div class="buttons">
+          <button type="button" class="primary" id="most-start">Install / Start capture</button>
+          <button type="button" id="most-stop" disabled>Stop</button>
+          <button type="button" id="most-save" disabled>Save log…</button>
+        </div>
+        <p class="most-status" id="most-status" role="status">Connect to the Evo to start.</p>
+        <pre id="most-output" tabindex="0" aria-label="MOST diagnostic output"></pre>
       </section>
       <div id="engine-lists"></div>
     </section>

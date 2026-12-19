@@ -79,3 +79,37 @@ test('an Evo-capable build still refuses the unverified restart workflow', async
   assert.equal(state.restarts(), 0);
   await call('disconnect');
 });
+
+test('an Evo diagnostics-only session starts and stops its probe', async t => {
+  const checks = [];
+  let raw;
+  let stops = 0;
+  let finish;
+  const diagnostics = {
+    available: () => true,
+    start: async (_session, options) => {
+      raw = options.raw;
+      return { done: new Promise(resolve => { finish = resolve; }), stop: () => { stops += 1; finish({ code: 0 }); } };
+    },
+  };
+  await setup(t, [app('classic', ['nbt'], checks)], { diagnostics });
+  assert.equal((await call('initialize')).value.mostDiagnostics, true);
+  const connected = await call('connect', { ...connection, target: 'nbt-evo-id4' });
+  assert.deepEqual(connected.value, {});
+  assert.deepEqual(checks, []);
+  assert.equal((await call('most-start', { raw: true })).error, undefined);
+  assert.equal(raw, true);
+  assert.equal((await call('most-start', { raw: false })).error, 'MOST diagnostics are already running.');
+  await call('most-stop');
+  assert.equal(stops, 1);
+  await call('most-start', { raw: false });
+  await call('disconnect');
+  assert.equal(stops, 2);
+});
+
+test('diagnostic log input is bounded before opening a save dialog', async t => {
+  await setup(t, [], { diagnostics: { available: () => true } });
+  for (const log of ['', null, {}, 'x'.repeat(200001)]) {
+    assert.match((await call('most-save', log)).error, /Invalid diagnostic log/);
+  }
+});

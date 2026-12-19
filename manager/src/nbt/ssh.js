@@ -2,7 +2,7 @@
 const { createHash } = require('node:crypto');
 const { Client, utils } = require('ssh2');
 const { InstallError } = require('./errors');
-const { execute } = require('./ssh-exec');
+const { execute, start } = require('./ssh-exec');
 
 const DEFAULT_HOST = '169.254.199.99';
 
@@ -31,7 +31,8 @@ function connect({ host = DEFAULT_HOST, port = 22, user = 'root', password, loca
       log('SSH ' + user + '@' + host + ':' + port + (localAddress ? ' from ' + localAddress : '') + '  host key ' + fingerprint);
       // the PC's address on the link this session uses, so a reset through the gateway stays on it
       const linkAddress = client._sock?.localAddress?.replace(/^::ffff:/, '');
-      resolve({ execute: (command, options) => execute(client, command, options), close: () => client.end(), linkAddress });
+      resolve({ execute: (command, options) => execute(client, command, options),
+        start: (command, onData) => start(client, command, onData), close: () => client.end(), linkAddress });
     });
     client.connect({
       host, port, username: user, password, ...(localAddress ? { localAddress } : {}),

@@ -333,6 +333,13 @@ pre {
   color: var(--muted);
 }
 
+.most-diagnostics { margin-top: 20px; }
+.most-diagnostics h2 { margin-top: 0; }
+.most-raw { display: flex; gap: 8px; margin: 14px 0; font-size: 13px; }
+.most-status { font-size: 13px; color: var(--muted); }
+#most-output { max-height: 360px; background: var(--page); }
+#most-output:empty { display: none; }
+
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

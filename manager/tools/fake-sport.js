@@ -8,12 +8,13 @@ function segment(data, index, type, start, size, flags) {
 }
 
 // marks are the strings the program carries; a reader carries the names of its app's RAM files
-function helper(prefix = 'boost-sport', marks = prefix + '-want\0' + prefix + '-did\0') {
+function helper(prefix = 'boost-sport', marks = prefix + '-want\0' + prefix + '-did\0', options = {}) {
+  const { machine = 3, libraries = ['libc.so.3', 'libcpp.so.4', 'libm.so.2'],
+    symbols = ['dlsym', 'clock_gettime', 'fcntl'] } = options;
   const data = Buffer.alloc(632);
-  const libraries = ['libc.so.3', 'libcpp.so.4', 'libm.so.2'];
   Buffer.from([0x7f, 69, 76, 70, 1, 1, 1]).copy(data);
   data.writeUInt16LE(2, 16);
-  data.writeUInt16LE(3, 18);
+  data.writeUInt16LE(machine, 18);
   data.writeUInt32LE(1, 20);
   data.writeUInt32LE(base + 400, 24);
   data.writeUInt32LE(52, 28);
@@ -28,7 +29,6 @@ function helper(prefix = 'boost-sport', marks = prefix + '-want\0' + prefix + '-
     data.writeUInt32LE(length, 204 + i * 8);
     length += data.write(library + '\0', 260 + length);
   }
-  const symbols = ['dlsym', 'clock_gettime', 'fcntl'];
   for (const [i, symbol] of symbols.entries()) {
     const position = 416 + (i + 1) * 16;
     data.writeUInt32LE(length, position);

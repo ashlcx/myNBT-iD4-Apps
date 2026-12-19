@@ -55,3 +55,9 @@ test('runtime symbols, library versions and Sport record names must match the he
 test('another app\'s copy of the reader is refused', () => {
   assert.throws(() => validateHelpers({ nbt_sport: helper('acceleration-timer') }), /wrong helper for this app/);
 });
+
+test('an explicit ARM contract accepts only ARM executables', () => {
+  const arm = { nbt_sport: { ...contracts.nbt_sport, machine: 40 } };
+  validate({ nbt_sport: helper('boost-sport', undefined, { machine: 40 }) }, arm);
+  assert.throws(() => validate(reader(), arm), /expected an ARM executable/);
+});
