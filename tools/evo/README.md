@@ -2,7 +2,8 @@
 
 This is the experimental ARMv7 build path for early NBT Evo hardware showing the ID4 interface. All five native dashboard
 pages have ARM builds; Android Auto/CarPlay is separate and excluded. The Manager's installers still target the original
-x86 NBT and do not install Evo apps yet.
+x86 NBT and do not install Evo apps yet. Current results, blockers and next milestones are tracked in
+[the Evo status handoff](../docs/NBT-EVO-STATUS.md).
 
 ## Laptop quick start
 

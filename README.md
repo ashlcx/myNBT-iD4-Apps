@@ -22,7 +22,7 @@ unit itself.
 **Not** for CIC, EntryNav or later iDrive generations. NBT Evo installation is also unsupported. This fork additionally has
 [Linux laptop instructions for experimental ARMv7 dashboard-page builds on early NBT Evo ID4](tools/evo/README.md); those
 builds are not yet installable. The Manager's separate, firmware-gated MOST Diagnostics can run the diagnostic probe over SSH,
-but it does not install Evo apps.
+but it does not install Evo apps. See the [current Evo port status and blockers](docs/NBT-EVO-STATUS.md).
 
 > **Important:** an unofficial, experimental hobby project. Installing it modifies your head unit and can leave it
 > unusable. You do so **at your own risk**; to the extent permitted by law, the authors accept no liability. Read the
