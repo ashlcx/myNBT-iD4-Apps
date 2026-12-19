@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const assert = require('node:assert/strict');
-const { execFile } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
 const { promisify } = require('node:util');
 const { mkdtemp, mkdir, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
@@ -71,10 +71,31 @@ test('collectors tolerate a reduced command PATH without printf', async () => {
   assert.match(base, /\$directory\/cksum/);
   assert.match(script, /command -v/);
   assert.match(script, /for directory in \/proc\/boot \/bin \/usr\/bin/);
+  assert.match(script, /pidin arguments/);
+  assert.match(script, /-p "\$pid" arguments/);
+  assert.match(script, /-p "\$pid" mapinfo/);
+  assert.match(script, /-p "\$pid" environment/);
+  assert.doesNotMatch(script, /pidin args|-p "\$pid" libs|LM_PRESENT/);
   const { stdout, stderr } = await executeFile('/bin/sh', [videoPath], {
     env: { ...process.env, PATH: '/nonexistent' },
     maxBuffer: 2 * 1024 * 1024,
   });
   assert.match(stdout, /NME_OPTIONS_NOT_COLLECTED/);
   assert.doesNotMatch(stderr, /cannot execute|not found/i);
+});
+
+test('pidin environment filtering emits only the six approved variables', async () => {
+  const script = await readFile(join(ROOT, 'tools/evo/video-inventory.sh'), 'utf8');
+  const start = script.indexOf('selected_environment() {');
+  const end = script.indexOf('\npids_for() {', start);
+  assert.ok(start >= 0 && end > start);
+  const input = '12345 proc/boot/HmiMain3D PATH=/private LD_LIBRARY_PATH=/opt/sys/lib '
+    + 'SECRET=do-not-print SCREEN_ROOT=/screen GRAPHICS_ROOT=/graphics MM_INIT=mm '
+    + 'LM_INTERFACE=lm ILM_INTERFACE=ilm LD_LIBRARY_PATH_EXTRA=/also-private';
+  const stdout = execFileSync('/bin/sh', ['-c', script.slice(start, end) + '\nselected_environment "$PIDIN_ENV"\n'], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: '/nonexistent', PIDIN_ENV: input },
+  });
+  assert.equal(stdout, 'LD_LIBRARY_PATH=/opt/sys/lib\nSCREEN_ROOT=/screen\nGRAPHICS_ROOT=/graphics\n'
+    + 'MM_INIT=mm\nLM_INTERFACE=lm\nILM_INTERFACE=ilm\n');
 });

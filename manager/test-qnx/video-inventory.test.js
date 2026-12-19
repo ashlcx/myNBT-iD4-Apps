@@ -26,6 +26,8 @@ test('missing OMAP, Cinemo, MMR and LayerManager support does not abort collecti
   assert.match(output, /=== ANDROID AUTO VIDEO INVENTORY ===/);
   assert.match(output, /=== COMMAND ENVIRONMENT LOCAL ===/);
   assert.match(output, /COMMAND ls /);
+  assert.match(output, /--- pidin arguments local/);
+  assert.doesNotMatch(output, /invalid shorthand/);
   assert.match(output, /OMAP_EXEC_NOT_COLLECTED/);
   assert.match(output, /NME_OPTIONS_NOT_COLLECTED/);
   assert.match(output, /NOT_COLLECTED io-nme Video\/HardwareDecode/);

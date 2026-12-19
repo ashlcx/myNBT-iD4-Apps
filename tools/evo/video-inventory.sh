@@ -165,13 +165,18 @@ metadata_dir() {
 }
 
 selected_environment() {
-    if test -z "$GREP"; then
-        echo 'ENV_NOT_COLLECTED grep_missing'
-        return
-    fi
-    echo "$1" | "$GREP" -E \
-        '^[[:space:]]*(LD_LIBRARY_PATH|MM_INIT|GRAPHICS_ROOT|SCREEN_ROOT|LM_INTERFACE|ILM_INTERFACE)=' ||
-        echo 'ENV_NOT_FOUND'
+    found=0
+    set -f
+    for assignment in $1; do
+        case "$assignment" in
+            LD_LIBRARY_PATH=*|MM_INIT=*|GRAPHICS_ROOT=*|SCREEN_ROOT=*|LM_INTERFACE=*|ILM_INTERFACE=*)
+                echo "$assignment"
+                found=1
+                ;;
+        esac
+    done
+    set +f
+    if test "$found" -eq 0; then echo 'ENV_NOT_FOUND'; fi
 }
 
 pids_for() {
@@ -193,10 +198,10 @@ echo "NOT_COLLECTED processes_$node"
         return
     fi
     run_tool "pidin $node" node_exec "$node" "$PIDIN"
-    if PROCESS_ARGS=$(node_exec "$node" "$PIDIN" args 2>&1); then
-        echo "--- pidin args $node" "$PROCESS_ARGS"
+    if PROCESS_ARGS=$(node_exec "$node" "$PIDIN" arguments 2>&1); then
+        echo "--- pidin arguments $node" "$PROCESS_ARGS"
     else
-        echo "NOT_COLLECTED pidin_args_$node"
+        echo "NOT_COLLECTED pidin_arguments_$node"
 echo "$PROCESS_ARGS"
         return
     fi
@@ -207,9 +212,9 @@ echo "$PROCESS_ARGS"
         if test -z "$pids"; then echo "PROCESS_NOT_FOUND $node $name"; continue; fi
         for pid in $pids; do
             echo "PROCESS_MATCH $node $name pid=$pid"
-            run_tool "pidin $node $pid args" node_exec "$node" "$PIDIN" -p "$pid" args
-            run_tool "pidin $node $pid libs" node_exec "$node" "$PIDIN" -p "$pid" libs
-            if environment=$(node_exec "$node" "$PIDIN" -p "$pid" env 2>&1); then
+            run_tool "pidin $node $pid arguments" node_exec "$node" "$PIDIN" -p "$pid" arguments
+            run_tool "pidin $node $pid mapinfo" node_exec "$node" "$PIDIN" -p "$pid" mapinfo
+            if environment=$(node_exec "$node" "$PIDIN" -p "$pid" environment 2>&1); then
                 echo "--- selected environment $node $pid"
                 selected_environment "$environment"
             else
@@ -464,11 +469,10 @@ do
     echo "NOT_COLLECTED io-nme $name"
 done
 
-LM_PRESENT=0
 for prefix in '' $ROOTS; do
     echo "=== SCREEN AND LAYER FILES ROOT ${prefix:-/} ==="
     for path in /opt/sys/bin/LayerManagerControl /opt/sys/bin/LayerManagerService; do
-        if file_info "$prefix$path" && test "$path" = /opt/sys/bin/LayerManagerControl; then LM_PRESENT=1; fi
+        file_info "$prefix$path"
     done
     for name in '/usr/lib/libscreen.so*' '/opt/sys/lib/libscreen.so*' '/opt/mm/lib/libscreen.so*' \
         '/usr/lib/libilm*' '/opt/sys/lib/libilm*' '/opt/sys/lib/libLayerManager*' \
@@ -482,7 +486,6 @@ for prefix in '' $ROOTS; do
     done
 done
 echo '=== LAYERMANAGER READ-ONLY QUERIES NODE hu-omap direct ==='
-if test "$LM_PRESENT" -eq 0; then echo 'MISSING /opt/sys/bin/LayerManagerControl'; fi
 for query in 'get scene' 'get screen 0x0' 'get surfaces' 'get layers' 'get surface 256' \
     'get surface 1280' 'get surface 1282'
 do
