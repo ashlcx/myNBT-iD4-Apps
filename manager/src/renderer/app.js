@@ -22,6 +22,7 @@ const editedSettings = new Map();
 let apps = [];
 let targets = [];
 let mostAvailable = false;
+let videoAvailable = false;
 let selected;
 let connected = false;
 let consent = false;
@@ -87,14 +88,14 @@ function render() {
     section.hidden = !section.querySelector('.app-card:not([hidden])');
   }
   const noApps = available.length === 0;
-  const diagnostics = target.id === 'nbt-evo-id4' && mostAvailable;
+  const diagnostics = target.id === 'nbt-evo-id4' && (mostAvailable || videoAvailable);
   byId('no-apps').hidden = !noApps;
   byId('no-apps').textContent = diagnostics
-    ? 'No apps are installable on this Evo yet. MOST Diagnostics is available below.'
+    ? 'No apps are installable on this Evo yet. Diagnostic tools are available below.'
     : 'There are no apps for ' + target.short + ' in this build.';
   byId('target-note').hidden = !noApps && !diagnostics;
   byId('target-note').textContent = diagnostics
-    ? 'Diagnostics only: Start verifies the exact audited DSI firmware before installing the temporary probe.'
+    ? 'Diagnostics only: review each tool’s scope and firmware checks before starting it.'
     : target.id === 'nbt-evo-id4'
       ? 'Evo apps and diagnostics are not included in this build.'
       : 'No apps are available for this head unit type.';
@@ -112,6 +113,7 @@ function render() {
   byId('connect').classList.toggle('primary', !connected);
   for (const input of form.querySelectorAll('input, select')) input.disabled = busy || connected;
   window.mostDiagnostics.render({ target, connected, busy });
+  window.videoInventory.render({ target, connected, busy });
   byId('app').hidden = !descriptor;
   byId('intro').hidden = Boolean(descriptor);
   if (!descriptor) return;
@@ -567,6 +569,7 @@ byId('target').addEventListener('change', () => {
   updates.clear();
   editedSettings.clear();
   window.mostDiagnostics.reset();
+  window.videoInventory.reset();
   connectionState('offline', 'Not connected');
   message();
   notice();
@@ -697,6 +700,7 @@ api.onDisconnect(() => {
   updates.clear();
   editedSettings.clear();
   window.mostDiagnostics.reset();
+  window.videoInventory.reset();
   connectionState('error', 'Connection lost');
   notice('SSH error: Connection lost.');
   render();
@@ -797,7 +801,9 @@ api.initialize().then(async settings => {
   byId('host').value = settings.host;
   targets = settings.targets;
   mostAvailable = settings.mostDiagnostics;
+  videoAvailable = settings.videoInventory;
   window.mostDiagnostics.initialize(mostAvailable, value => { busy = value; render(); });
+  window.videoInventory.initialize(videoAvailable, value => { busy = value; render(); });
   byId('target').replaceChildren(...targets.map(target => new Option(target.label, target.id)));
   byId('target').value = 'nbt';
   loadAdapters();

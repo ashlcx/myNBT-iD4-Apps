@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld('installer', {
   startMost: options => invoke('most-start', options),
   stopMost: () => invoke('most-stop'),
   saveMostLog: text => invoke('most-save', text),
+  startVideo: () => invoke('video-start'),
+  stopVideo: () => invoke('video-stop'),
+  saveVideoLog: text => invoke('video-save', text),
   adapters: () => invoke('adapters'),
   openLink: url => invoke('open-link', url),
   search: options => invoke('search', options),
@@ -37,4 +40,6 @@ contextBridge.exposeInMainWorld('installer', {
   onDisconnect: callback => listen('disconnected', callback),
   onMostData: callback => listen('most-data', callback),
   onMostExit: callback => listen('most-exit', callback),
+  onVideoData: callback => listen('video-data', callback),
+  onVideoExit: callback => listen('video-exit', callback),
 });

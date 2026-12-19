@@ -14,6 +14,7 @@
   <script defer src="slots.js"></script>
   <script defer src="manager-update.js"></script>
   <script defer src="most-diagnostics.js"></script>
+  <script defer src="video-inventory.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -110,6 +111,19 @@
         </div>
         <p class="most-status" id="most-status" role="status">Connect to the Evo to start.</p>
         <pre id="most-output" tabindex="0" aria-label="MOST diagnostic output"></pre>
+      </section>
+      <section class="card video-inventory" id="video-inventory" aria-labelledby="video-title" hidden>
+        <h2 id="video-title">Android Auto Video Inventory</h2>
+        <p>Collects the existing HMI/framework inventory plus Cinemo, hardware decode, Screen, LayerManager, optional MMR,
+          DSI and A2I details. Only the visible read-only shell scripts run over SSH: no uploads, playback, service control,
+          mounts, surface changes or io-nme option writes.</p>
+        <div class="buttons">
+          <button type="button" class="primary" id="video-start">Collect inventory</button>
+          <button type="button" id="video-stop" disabled>Cancel collection</button>
+          <button type="button" id="video-save" disabled>Save inventory…</button>
+        </div>
+        <p class="video-status" id="video-status" role="status">Connect to the Evo to collect the inventory.</p>
+        <pre id="video-output" tabindex="0" aria-label="Android Auto video inventory output"></pre>
       </section>
       <div id="engine-lists"></div>
     </section>

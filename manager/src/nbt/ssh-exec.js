@@ -58,7 +58,7 @@ function execute(client, command, { stdin, timeout, check, maxOutput = Infinity 
 
 module.exports = { execute, start };
 
-function start(client, command, onData = () => {}) {
+function start(client, command, onData = () => {}, stdin) {
   return new Promise((resolve, reject) => {
     client.exec(command, (error, stream) => {
       if (error) {
@@ -89,7 +89,7 @@ function start(client, command, onData = () => {}) {
           stream.signal('TERM');
         },
       });
-      stream.end();
+      stream.end(stdin);
     });
   });
 }

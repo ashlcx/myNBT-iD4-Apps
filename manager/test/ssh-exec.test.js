@@ -28,6 +28,18 @@ test('stream command output and terminate the remote process', async () => {
   assert.deepEqual(signals, ['TERM']);
 });
 
+test('a streaming command can receive a script on standard input', async () => {
+  const stream = new EventEmitter();
+  stream.stderr = new EventEmitter();
+  let input;
+  stream.end = value => { input = value; };
+  const client = { exec: (_command, callback) => callback(null, stream) };
+  const process = await start(client, 'sh -s', undefined, Buffer.from('echo read-only\n'));
+  assert.equal(input.toString(), 'echo read-only\n');
+  stream.emit('close', 0);
+  assert.deepEqual(await process.done, { code: 0 });
+});
+
 test('an SSH channel error is reported before startup', async () => {
   const client = { exec: (_command, callback) => callback(new Error('refused')) };
   await assert.rejects(start(client, 'probe', () => {}), /SSH error: refused/);

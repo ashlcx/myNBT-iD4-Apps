@@ -171,6 +171,23 @@ library exists, but not a real DSI attachment or MOST network. The probe registe
 device-control traffic; it sends no DME measurement or diagnostic request. Enable raw events only when needed because the
 log is large and can contain private vehicle data.
 
+## Android Auto video inventory
+
+The **Android Auto Video Inventory** panel is available for an Evo SSH session without compiling or staging a native helper.
+Select **NBT Evo**, connect, then choose **Collect**. Cancel terminates the remote shell; Save log stores the visible output
+locally. The Manager packages `tools/evo/inventory.sh` and `tools/evo/video-inventory.sh` and streams them to `sh -s`; it does
+not upload a file.
+
+The collector retains the framework/plugin checks and adds firmware metadata, OMAP process/library inspection, selected
+environment variables, device/PPS presence, Cinemo Screen/DCE configuration, display and LayerManager queries, the optional
+007 MMR path, and DSI/A2I checksums. It runs only the seven documented LayerManager `get` queries and QNX `use` on NmeCmdLine.
+Missing files and commands are reported as `MISSING`/`NOT_COLLECTED`. Text files are capped, binary files are skipped, and
+io-nme options remain `NME_OPTIONS_NOT_COLLECTED` until a separately reviewed native GET-only helper exists.
+
+It performs no playback, mounts, service control, file writes, surface modifications, MMR attachment or io-nme SET. The log
+can contain private vehicle/network data: keep it local and redact VINs, serial numbers, MAC addresses and Wi-Fi credentials
+before sharing. Host missing-file execution and shell/unit tests do not establish actual Evo geometry or firmware support.
+
 ## Test
 
 `npm run test:qnx` runs the collector against QNX 6.5 with present, absent and empty paths. The emulator setup is described

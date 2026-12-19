@@ -32,7 +32,7 @@ function connect({ host = DEFAULT_HOST, port = 22, user = 'root', password, loca
       // the PC's address on the link this session uses, so a reset through the gateway stays on it
       const linkAddress = client._sock?.localAddress?.replace(/^::ffff:/, '');
       resolve({ execute: (command, options) => execute(client, command, options),
-        start: (command, onData) => start(client, command, onData), close: () => client.end(), linkAddress });
+        start: (command, onData, stdin) => start(client, command, onData, stdin), close: () => client.end(), linkAddress });
     });
     client.connect({
       host, port, username: user, password, ...(localAddress ? { localAddress } : {}),

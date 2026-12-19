@@ -79,9 +79,9 @@ new one makes trouble. Details: [apps/android-auto-and-carplay](../apps/android-
 
 A small Windows or Linux app that installs, updates and removes the apps on the head unit over the ENET cable. The Windows
 version runs without installing; Linux uses an AppImage. **Head unit type** selects the app catalog and is fixed for the
-whole SSH session. It defaults to **NBT (iDrive 4, x86)**. There are no installable NBT Evo apps yet. An Evo build containing
-`payload/most-probe/nbt_most_probe` enables the separate **MOST Diagnostics** panel instead: it can connect, verify the exact
-audited DSI firmware, install the temporary ARM probe and stream or save its log. Classic installers remain NBT-only.
+whole SSH session. It defaults to **NBT (iDrive 4, x86)**. There are no installable NBT Evo apps yet. Evo diagnostics are
+separate: a build containing `payload/most-probe/nbt_most_probe` enables **MOST Diagnostics**, and the packaged shell
+collectors enable **Android Auto Video Inventory**. Classic installers remain NBT-only.
 
 - **Finds the head unit:** the magnifier in the address field searches the ENET network (169.254.x.x) on SSH ports
   22 and 31. With several network ports on the PC, pick the one the cable is in, or leave it on **Automatic**.
@@ -90,6 +90,9 @@ audited DSI firmware, install the temporary ARM probe and stream or save its log
   back and arms the [startup guard](#features). Nothing is written until you tick the two boxes of the note.
 - **MOST Diagnostics on a matching Evo:** checks the audited DSI library hash before writing, stages the probe in temporary
   memory, and provides Start/Stop, optional raw events, live output and log saving. No Evo app installation is enabled.
+- **Android Auto Video Inventory:** streams the existing framework inventory and a read-only Cinemo/Screen/LayerManager/MMR
+  inventory, with live output, cancellation and local log saving. It uploads nothing and never plays video, changes a surface
+  or writes an io-nme option. Without an approved native GET-only helper, io-nme options are explicitly `NOT_COLLECTED`.
 - **Says what went wrong** in plain words, with the full details in the log.
 - **Tools** per app: refreshing the status and saving the logs.
 - **Updates itself:** it says when a newer version is out and puts it in place once you agree.

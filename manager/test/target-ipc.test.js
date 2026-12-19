@@ -30,11 +30,12 @@ async function setup(t, entries, more = {}) {
   t.after(() => fs.rm(userData, { recursive: true, force: true }));
   let connections = 0;
   let restarts = 0;
+  const videoInventory = { available: () => false };
   registerHandlers({ root: resolve(__dirname, '../..'), payload: '', userData,
     apps: new Map(entries.map(entry => [entry.id, entry])), downloads: {}, updates: null,
     connectHeadUnit: async () => { connections += 1; return { close() {} }; },
     manage: (_app, remote) => ({ status: () => remote.status() }),
-    restart: async () => { restarts += 1; }, ...more });
+    restart: async () => { restarts += 1; }, videoInventory, ...more });
   return { connections: () => connections, restarts: () => restarts };
 }
 
@@ -107,9 +108,37 @@ test('an Evo diagnostics-only session starts and stops its probe', async t => {
   assert.equal(stops, 2);
 });
 
+test('an Evo video inventory streams, stops and disconnects cleanly', async t => {
+  let stops = 0;
+  let finish;
+  const videoInventory = {
+    available: () => true,
+    start: async () => ({
+      done: new Promise(resolve => { finish = resolve; }),
+      stop: () => { stops += 1; finish({ code: null }); },
+    }),
+  };
+  await setup(t, [], { videoInventory });
+  assert.equal((await call('initialize')).value.videoInventory, true);
+  assert.deepEqual((await call('connect', { ...connection, target: 'nbt-evo-id4' })).value, {});
+  assert.equal((await call('video-start')).error, undefined);
+  assert.equal((await call('video-start')).error, 'The video inventory is already running.');
+  await call('video-stop');
+  assert.equal(stops, 1);
+  await call('video-start');
+  await call('disconnect');
+  assert.equal(stops, 2);
+});
+
 test('diagnostic log input is bounded before opening a save dialog', async t => {
-  await setup(t, [], { diagnostics: { available: () => true } });
+  await setup(t, [], {
+    diagnostics: { available: () => true },
+    videoInventory: { available: () => true },
+  });
   for (const log of ['', null, {}, 'x'.repeat(200001)]) {
     assert.match((await call('most-save', log)).error, /Invalid diagnostic log/);
+  }
+  for (const log of ['', null, {}, 'x'.repeat(4000001)]) {
+    assert.match((await call('video-save', log)).error, /Invalid video inventory/);
   }
 });

@@ -44,6 +44,8 @@
     "files": [
       "package.json",
       "manager/src/**/*",
+      "tools/evo/inventory.sh",
+      "tools/evo/video-inventory.sh",
       "manager/assets/icon.png",
       "apps/*/app.json",
       "build/app-dates.json",

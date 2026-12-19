@@ -14,16 +14,19 @@ const { releaseStore } = require('./releases');
 const { RELEASES_PAGE } = require('./updater');
 const { TARGETS, headUnitTarget, supports } = require('#nbt/targets');
 const { createMostDiagnostics } = require('#nbt/most-diagnostics');
+const { createVideoInventory } = require('#nbt/video-inventory');
 
 function registerHandlers({ root, payload, userData, apps = discoverApps(root), connectHeadUnit = connect,
   findHeadUnit = discover, adapters = listAdapters, restart = restartHeadUnit, lock = exclusive, manage = removal,
   downloads = releaseStore({ folder: join(userData, 'packages'), fetch: (url, options) => net.fetch(url, options) }),
-  updates = null, quit = () => {}, diagnostics = createMostDiagnostics(payload) }) {
+  updates = null, quit = () => {}, diagnostics = createMostDiagnostics(payload),
+  videoInventory = createVideoInventory() }) {
   const consent = consentStore(userData);
   let transport;
   let transportFrom;
   let sessionTarget;
   let probeProcess;
+  let videoProcess;
   let busy = false;
   let handingOver = false;
   let search;
@@ -55,6 +58,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     host: DEFAULT_HOST,
     targets: TARGETS,
     mostDiagnostics: diagnostics.available(),
+    videoInventory: videoInventory.available(),
     apps: [...apps.values()].map(({ id, name, description, image, engine, controlUnit, settingsFields, fileCount,
       payloadFolder, releases, authors, project, updated, targets }) => ({
       releases, id, name, description, image, engine, controlUnit, settingsFields, payloadFolder, targets,
@@ -180,9 +184,28 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     });
   }
 
+  function stopVideo() {
+    const process = videoProcess;
+    videoProcess = null;
+    process?.stop();
+    return process;
+  }
+
+  function watchVideo(process, send, log) {
+    process.done.then(({ code }) => {
+      if (videoProcess === process) videoProcess = null;
+      send('installer:video-exit', { code });
+    }, error => {
+      if (videoProcess === process) videoProcess = null;
+      log('Error: ' + error.message);
+      send('installer:video-exit', { code: -1 });
+    });
+  }
+
   handle('installer:disconnect', async (_args, { log }) => {
     const session = transport;
     stopProbe();
+    stopVideo();
     transport = null;
     sessionTarget = null;
     session?.close();
@@ -229,7 +252,8 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:connect', async ({ host, port, user, password, localAddress, target = 'nbt' }, { log, send }) => {
     const selectedTarget = headUnitTarget(target);
     const compatible = new Map([...apps].filter(([, app]) => supports(app, selectedTarget.id)));
-    const canDiagnose = selectedTarget.id === 'nbt-evo-id4' && diagnostics.available();
+    const canDiagnose = selectedTarget.id === 'nbt-evo-id4' &&
+      (diagnostics.available() || videoInventory.available());
     if (!compatible.size && !canDiagnose) throw new InstallError('This build has no apps for ' + selectedTarget.short + '.');
     if (typeof host !== 'string' || !host.trim() || !Number.isInteger(port) || port < 1 || port > 65535 ||
         typeof user !== 'string' || !user.trim() || typeof password !== 'string') {
@@ -240,12 +264,14 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     const linked = adapters().filter(adapter => adapter.linkLocal);
     if (from === undefined && isLinkLocal(host.trim()) && linked.length === 1) from = linked[0].address;
     stopProbe();
+    stopVideo();
     transport?.close();
     transport = null;
     sessionTarget = null;
     const session = await connectHeadUnit({ host: host.trim(), port, user: user.trim(), password, localAddress: from }, log, () => {
       if (session !== transport) return;
       probeProcess = null;
+      videoProcess = null;
       transport = null;
       sessionTarget = null;
       send('installer:disconnected');
@@ -280,6 +306,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   handle('installer:most-start', async ({ raw = false } = {}, { log, send }) => {
     if (!transport || sessionTarget !== 'nbt-evo-id4') throw new InstallError('Connect to an NBT Evo first.');
     if (probeProcess) throw new InstallError('MOST diagnostics are already running.');
+    if (videoProcess) throw new InstallError('Stop the video inventory first.');
     const session = transport;
     const process = await diagnostics.start(session, {
       raw, log, onData: chunk => send('installer:most-data', chunk.toString()),
@@ -301,6 +328,36 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     if (typeof text !== 'string' || !text || text.length > 200000) throw new InstallError('Invalid diagnostic log.');
     const selection = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
       title: 'Save MOST diagnostic log', defaultPath: 'most-diagnostics.log',
+      filters: [{ name: 'Log files', extensions: ['log', 'txt'] }],
+    });
+    if (selection.canceled) return false;
+    await writeFile(selection.filePath, text, 'utf8');
+    return true;
+  });
+
+  handle('installer:video-start', async (_args, { log, send }) => {
+    if (!transport || sessionTarget !== 'nbt-evo-id4') throw new InstallError('Connect to an NBT Evo first.');
+    if (videoProcess) throw new InstallError('The video inventory is already running.');
+    if (probeProcess) throw new InstallError('Stop MOST diagnostics first.');
+    const session = transport;
+    const process = await videoInventory.start(session, chunk => send('installer:video-data', chunk.toString()));
+    if (transport !== session) {
+      process.stop();
+      throw new InstallError('SSH error: Connection lost.');
+    }
+    videoProcess = process;
+    watchVideo(process, send, log);
+  }, true);
+
+  handle('installer:video-stop', async () => {
+    const process = stopVideo();
+    if (process) await process.done;
+  }, true);
+
+  handle('installer:video-save', async (text, { event }) => {
+    if (typeof text !== 'string' || !text || text.length > 4000000) throw new InstallError('Invalid video inventory.');
+    const selection = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Save Android Auto video inventory', defaultPath: 'nbt-evo-video-inventory.log',
       filters: [{ name: 'Log files', extensions: ['log', 'txt'] }],
     });
     if (selection.canceled) return false;
@@ -359,7 +416,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
   }, true);
 
   // closing during the hand-over is harmless: the old file stays until the new version takes its place
-  return { isBusy: () => (busy || Boolean(probeProcess)) && !handingOver };
+  return { isBusy: () => (busy || Boolean(probeProcess) || Boolean(videoProcess)) && !handingOver };
 }
 
 module.exports = { registerHandlers };
