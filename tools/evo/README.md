@@ -137,6 +137,47 @@ Auto/CarPlay is not part of this build path.
 These are build artifacts, not yet Manager-installable Evo apps. The inventory must establish the Evo plugin/runtime paths,
 and every page still needs a controlled real-unit load test. Do not install ARM objects or Classic plugins on an Evo.
 
+## MOST/DSI probe over SSH
+
+`nbt_most_probe` is a small diagnostic executable whose input and output use the existing SSH session. It opens no network
+listener. It reports DSI attachment, MOST registration/link state, message and routing counters, malformed frames,
+segmentation loss and the first message headers. `--raw` also logs every raw DSI event; that is noisy and can record private
+vehicle data.
+
+Build it on Linux:
+
+```sh
+./tools/evo/toolchain.sh python3 tools/evo/build_most_probe.py
+```
+
+The output is `build/most-probe-armv7/nbt_most_probe`. The build checks its QNX runtime imports. It has also passed QNX 6.5
+ARM tests for argument handling and a clean exit when no DSI library exists. Those tests do not exercise a real DSI library
+or MOST network.
+
+**Do not attach it to the Evo yet.** Collect the unit's actual `libsys_dsi_colibry` and pass its local path with `--dsi` to
+check the required exported symbols:
+
+```sh
+./tools/evo/toolchain.sh python3 tools/evo/build_most_probe.py --dsi local/PATH/libsys_dsi_colibry.so
+```
+
+A symbol match is necessary but not sufficient: the existing DSI shim's object offsets and vtable slots still require review
+against that exact library. The inventory must also establish a writable runtime directory, the DSI library path and the
+MOST service role/version. The current role/version defaults come from Classic NBT and must not be assumed correct on Evo.
+
+After those checks, stream the executable to the runtime path established by the inventory and capture its output on the
+laptop (replace both paths):
+
+```sh
+ssh root@EVO_IP 'cat > /RUNTIME/nbt_most_probe' < build/most-probe-armv7/nbt_most_probe
+ssh root@EVO_IP 'chmod 700 /RUNTIME/nbt_most_probe && NBT_DSI_LIB=/ACTUAL/libsys_dsi_colibry.so /RUNTIME/nbt_most_probe' \
+  | tee local/most-probe.log
+```
+
+Add `--raw` to the remote command only when the raw events are needed. Ctrl-C or closing SSH stops the probe. It registers a
+client and subscribes to DME `06/F0` device-control traffic, but sends no DME measurement or diagnostic request. This is
+observational, not a claim of safety on an unreviewed Evo DSI ABI.
+
 ## Test
 
 `npm run test:qnx` runs the collector against QNX 6.5 with present, absent and empty paths. The emulator setup is described
