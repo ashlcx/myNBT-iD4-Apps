@@ -45,7 +45,7 @@ PowerPoint power_peak(const PowerPoint *curve)
 
 static void axes(unsigned char *p, const PowerState *s)
 {
-    char text[8];
+    char text[12];
     unsigned rpm, i;
     int y, x;
     for (i = 0; i <= 5; ++i) {

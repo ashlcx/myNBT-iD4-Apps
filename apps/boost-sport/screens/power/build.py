@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# generate chart tiles and link a relocatable QNX x86 object
+# generate chart tiles and link a relocatable QNX object
 import os
 from pathlib import Path
 import subprocess
@@ -12,12 +12,13 @@ from artwork import generate
 
 MODULE = Path(__file__).resolve().parent
 ROOT = MODULE.parents[3]
-OUTPUT = ROOT / "build/power"
 OBJECTS = ("power", "pull", "draw", "graph", "raster")
 FLAGS = ("-std=c99", "-O2", "-fPIC", "-Wall", "-Wextra", "-Werror")
 
 sys.path.insert(0, str(ROOT / "tools/build"))
-from qnx_toolchain import tool, use_toolchain
+from qnx_toolchain import cpu_tool, target_cpu, use_toolchain
+
+OUTPUT = ROOT / "build" / {"x86": "power", "armv7": "power-armv7"}[target_cpu()]
 
 
 def stage_art(folder):
@@ -36,7 +37,7 @@ def compile_object(folder):
     env = dict(os.environ, TMP=str(folder), TEMP=str(folder))
 
     def run(name, *args):
-        subprocess.run([tool("ntox86-" + name), *args], cwd=folder, env=env, check=True)
+        subprocess.run([cpu_tool(name), *args], cwd=folder, env=env, check=True)
 
     run("gcc", "-c", "art.S", "-o", "art.o")
     for name in OBJECTS:

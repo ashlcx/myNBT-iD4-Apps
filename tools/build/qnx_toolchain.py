@@ -45,6 +45,19 @@ def tool(name):
     return found
 
 
+def target_cpu():
+    cpu = os.environ.get("NBT_QNX_CPU", "x86")
+    if cpu not in ("x86", "armv7"):
+        raise SystemExit("NBT_QNX_CPU must be x86 or armv7, not %s" % cpu)
+    return cpu
+
+
+def cpu_tool(name):
+    """QNX compiler/binutils program for the selected CPU, without its target prefix."""
+    prefixes = {"x86": "ntox86-", "armv7": "ntoarmv7-"}
+    return tool(prefixes[target_cpu()] + name)
+
+
 def use_toolchain():
     """Point QNX_HOST, QNX_TARGET, QNX_CONFIGURATION and PATH at the toolchain for this process and its children."""
     sdp, licenses = sdp_root(), license_root()

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# build health artwork and one relocatable QNX x86 object
+# build health artwork and one relocatable QNX object
 import argparse
 import os
 from pathlib import Path
@@ -13,10 +13,11 @@ from artwork import generate
 
 MODULE = Path(__file__).resolve().parent
 ROOT = MODULE.parents[3]
-OUTPUT = ROOT / "build/boost-sport/health"
 SOURCES = ("health", "reading", "draw", "track")
 sys.path.insert(0, str(ROOT / "tools/build"))
-from qnx_toolchain import tool, use_toolchain
+from qnx_toolchain import cpu_tool, target_cpu, use_toolchain
+
+OUTPUT = ROOT / "build" / {"x86": "boost-sport/health", "armv7": "boost-sport-armv7/health"}[target_cpu()]
 
 
 def prepare(folder):
@@ -33,7 +34,7 @@ def compile_qnx(folder):
     env = dict(os.environ, TMP=str(folder), TEMP=str(folder))
 
     def run(name, *args):
-        subprocess.run([tool("ntox86-" + name), *args], cwd=folder, env=env, check=True)
+        subprocess.run([cpu_tool(name), *args], cwd=folder, env=env, check=True)
 
     objects = ["art.o"]
     run("gcc", "-c", "art.S", "-o", objects[0])

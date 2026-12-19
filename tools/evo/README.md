@@ -41,6 +41,32 @@ For a unit that reports the Classic location instead, use `HMI=/opt/hmi/lib`. Fo
 `HMI=/net/hu-omap/opt/hmi/ID4/lib`; the explicit remote path avoids resolving its absolute `lib` symlink on `hu-jacinto`.
 Keep the libraries and inventory in `local/`; it is git-ignored because BMW/QNX binaries and private diagnostic data must not be committed.
 
+## ARM build container
+
+The Performance screen's native panel objects can be cross-compiled for QNX 6.5 ARMv7 on Linux. This uses GCC 8.5 from the
+external [luka-dev/qnx65-armv7-toolchain](https://github.com/luka-dev/qnx65-armv7-toolchain), pinned to commit `9c5340a`.
+The source is cloned into git-ignored `local/`; it is not vendored. Review the external project's QNX licensing requirements
+before using it.
+
+Docker and Git are required on the host. Set up the pinned image once:
+
+```sh
+./tools/evo/toolchain.sh setup
+```
+
+Build the Performance Dashboard's power and health panel objects:
+
+```sh
+./tools/evo/toolchain.sh python3 apps/boost-sport/screens/power/build.py
+./tools/evo/toolchain.sh python3 apps/boost-sport/screens/health/build.py
+```
+
+Outputs are `build/power-armv7/power_panel.o` and `build/boost-sport-armv7/health/health.o`. Classic x86 outputs keep their
+existing paths. Other commands can run in the same container through `toolchain.sh`.
+
+These objects are build checks, not installable Evo apps. The Evo ID4 plugin adapter, framework libraries, installer paths and
+real-unit tests still need the inventory above. Do not install ARM objects or Classic plugins on an Evo.
+
 ## Test
 
 `npm run test:qnx` runs the collector against QNX 6.5 with present, absent and empty paths. The emulator setup is described
