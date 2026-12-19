@@ -17,6 +17,7 @@
     "test": "node --test \"manager/test/*.test.js\" \"apps/*/installer/tests/*.test.js\"",
     "test:qnx": "node --test --test-concurrency=1 --test-force-exit \"manager/test-qnx/*.test.js\"",
     "dist": "node manager/tools/verify_payload.js && electron-builder --win portable",
+    "dist:linux": "node manager/tools/verify_payload.js && electron-builder --linux AppImage --config.npmRebuild=false",
     "screens": "electron manager/tools/screens.js",
     "demo": "electron manager/tools/demo/main.js",
     "cards": "electron manager/tools/app_cards.js"
@@ -33,6 +34,12 @@
     "productName": "myNBT Apps Manager",
     "directories": { "output": "build/installer" },
     "win": { "target": "portable", "icon": "manager/assets/icon.png" },
+    "linux": {
+      "target": "AppImage",
+      "icon": "manager/assets/icon.png",
+      "category": "Utility",
+      "artifactName": "myNBT-Apps-Manager-${version}.${ext}"
+    },
     "portable": { "unpackDirName": true },
     "files": [
       "package.json",

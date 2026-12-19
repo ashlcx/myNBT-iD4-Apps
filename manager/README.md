@@ -77,8 +77,8 @@ new one makes trouble. Details: [apps/android-auto-and-carplay](../apps/android-
 
 <img src="../docs/images/apps-manager.png" width="760" alt="myNBT Apps Manager start screen with the connection form and the apps">
 
-A small Windows app that installs, updates and removes the apps on the head unit over the ENET cable. It runs without
-installing.
+A small Windows or Linux app that installs, updates and removes the apps on the head unit over the ENET cable. The Windows
+version runs without installing; Linux uses an AppImage.
 
 - **Finds the head unit:** the magnifier in the address field searches the ENET network (169.254.x.x) on SSH ports
   22 and 31. With several network ports on the PC, pick the one the cable is in, or leave it on **Automatic**.
@@ -90,6 +90,8 @@ installing.
 - **Updates itself:** it says when a newer version is out and puts it in place once you agree.
 
 ### Updates of the Manager
+
+The Linux AppImage does not update itself: download its newer release by hand. The Windows portable Manager updates as follows.
 
 Versions up to 1.1.1 can't update themselves: download the next one by hand from the [releases](../../../releases) page.
 From then on the Manager asks GitHub for a newer version each time it starts. Without the internet it says nothing.
@@ -120,12 +122,12 @@ working and the notice links to the releases page.
 - [ ] **BMW with the original NBT** (shows up as **HU_NBT** in coding tools).
 - [ ] **SSH root access to the NBT**, unlocked once (for example with a feature code, or through the debug serial port).
 - [ ] **An ENET cable** from the laptop to the OBD port, with the ignition on. The NBT is normally at `169.254.199.99`.
-- [ ] **A Windows PC** for **myNBT Apps Manager**, the installer app.
+- [ ] **A Windows or Linux PC** for **myNBT Apps Manager**, the installer app.
 
 ### Steps
 
-1. **Download** `myNBT-Apps-Manager-<version>.exe` from the [releases](../../../releases) page, or build it as in
-   [Building](#building). It runs without installing.
+1. **Download** `myNBT-Apps-Manager-<version>.exe` for Windows or `myNBT-Apps-Manager-<version>.AppImage` for Linux from
+   the [releases](../../../releases) page, or build one as in [Building](#building). Make the AppImage executable and open it.
 2. **Connect:** enter the root password and select **Connect**. If the address is not the usual `169.254.199.99`, the
    magnifier in the address field searches the ENET network for the head unit on ports 22 and 31. If the PC has
    several network ports, pick the one the ENET cable is in under **Network adapter**; **Automatic** uses the one with a
@@ -208,6 +210,10 @@ npm run dist
 `build_manager_payload.py` builds and stages the apps, runs each production loader and records the
 revision and checksums in `build/manager-bundles.json`. `npm run dist` repeats the checks before packaging.
 Rebuild after changing revisions or staged files. `npm start` runs the app from source.
+
+On Linux, `npm run dist:linux` packages the same validated Classic app payload as
+`build/installer/myNBT-Apps-Manager-<version>.AppImage`. The AppImage does not update itself; download a newer release
+manually. It does not add NBT Evo support.
 
 Tests: `tools/test/run_host_tests.sh` (Linux or the `qnx-open-host` container) and `npm test`.
 

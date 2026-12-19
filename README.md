@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/Kammelleon/myNBT-iD4-Apps?include_prereleases&label=release)](../../releases)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0%20%7C%20PolyForm%20NC-blue)](LICENSE.md)
 [![Head unit](https://img.shields.io/badge/head%20unit-BMW%20NBT%20(iDrive%204)-1c69d4)](#requirements)
-[![Apps Manager](https://img.shields.io/badge/Apps%20Manager-Windows-0078d4)](manager/README.md)
+[![Apps Manager](https://img.shields.io/badge/Apps%20Manager-Windows%20%2B%20Linux-0078d4)](manager/README.md)
 
 </div>
 
@@ -38,8 +38,8 @@ unit itself.
 
 ## myNBT Apps Manager
 
-The [myNBT Apps Manager](manager/README.md) is an app store for your NBT: a Windows app that shows the best apps for
-the head unit and installs them over the ENET cable in a few clicks.
+The [myNBT Apps Manager](manager/README.md) is an app store for your NBT: a Windows or Linux app that shows the best apps
+for the head unit and installs them over the ENET cable in a few clicks.
 
 - Finds the head unit on the ENET network and connects over SSH as root.
 - Shows which apps are installed, and installs, updates or removes each one.
@@ -86,7 +86,7 @@ the head unit and installs them over the ENET cable in a few clicks.
 - **REMOTE_HMI and TERMINAL_UI turned on in the HU_NBT coding.** The apps run as pages inside iDrive's remote HMI, so
   without these two iDrive does not load them and nothing shows up. You can code them with E-Sys or any other coding
   tool.
-- **A Windows laptop** for the myNBT Apps Manager.
+- **A Windows or Linux laptop** for the myNBT Apps Manager.
 - **An ENET cable** from the laptop to the OBD port, with the ignition on. The NBT is usually at `169.254.199.99`,
   but sometimes it picks another `169.254.x.x` address. The Manager's search finds it on any of the laptop's network
   adapters.
@@ -102,9 +102,10 @@ the head unit and installs them over the ENET cable in a few clicks.
 > [disclaimer](#disclaimer-and-limitation-of-liability) before
 > proceeding. The installer asks you to confirm this before it starts.
 
-1. **Download the myNBT Apps Manager** (`myNBT-Apps-Manager-<version>.exe`) from [Releases](../../releases) and run
-   it. It is a portable app, so there is nothing to install on the laptop. Later versions come
-   [from the Manager itself](manager/README.md#updates-of-the-manager).
+1. **Download the myNBT Apps Manager** (`myNBT-Apps-Manager-<version>.exe` for Windows or
+   `myNBT-Apps-Manager-<version>.AppImage` for Linux) from [Releases](../../releases) and run it. Make the AppImage
+   executable first. The Windows app is portable, so there is nothing to install on the laptop. Later Windows versions come
+   [from the Manager itself](manager/README.md#updates-of-the-manager); Linux versions are downloaded manually.
 2. **Connect the laptop** with the ENET cable and turn the ignition on.
 3. **Connect to the head unit.** The magnifier in the address field searches the ENET network for it. Enter the root
    password and click **Connect**.
